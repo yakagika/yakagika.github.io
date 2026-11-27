@@ -5,7 +5,7 @@ created: 2026-11-27
 updated: 2026-11-27
 priority: medium
 next_actor: agent
-next_action: "公開の判断を本人に求める (点検の 1-7 は回答済みで反映済み. 残りは公開の時期と, 公開時の作業: open: true, 講義一覧のカード, dsproj の登録, 回帰分析からのリンクの整理). 歴史の節は偉人たちのスキャン (2026-11-30) と papers の handoff の受領後に題材を本人と決めて書く"
+next_action: "本人がプレビューで 12 ブロックを読むのを待つ (2026-11-27 本人「本人がページを読んでから公開する」. プレビューは ~/.isolated-checkouts/preview-prob-inf を open: true にして build し, http://127.0.0.1:8765/ で配信). 指摘を直してから公開の作業 (open: true, 講義一覧のカード, dsproj の登録, 回帰分析からのリンクの整理). 歴史の節は偉人たちのスキャン (2026-11-30) と papers の handoff の受領後"
 ---
 
 # 参考資料に確率と確率分布, 推測統計の 2 分野を加える
