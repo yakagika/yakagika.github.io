@@ -45,11 +45,26 @@ class Diagram:
             f'stroke="{stroke}" stroke-width="2"{attrs}/>'
         )
 
-    def label(self, x, y, value, *, size=24, math=False, anchor="middle"):
+    def label(self, x, y, value, *, size=24, math=False, anchor="middle",
+              italic_symbols=""):
         content = escape(value)
-        font = ""
-        if math:
-            font = f' font-family="{MATH_FONT}"'
+        font = f' font-family="{MATH_FONT}"' if math else ""
+        if italic_symbols:
+            pattern = f"([{re.escape(italic_symbols)}])(₁|₂)?"
+            parts = []
+            start = 0
+            for match in re.finditer(pattern, value):
+                parts.append(escape(value[start:match.start()]))
+                symbol, subscript = match.groups()
+                if subscript:
+                    digit = "1" if subscript == "₁" else "2"
+                    symbol += f'<tspan font-size="70%" baseline-shift="sub">{digit}</tspan>'
+                parts.append(f'<tspan font-family="{MATH_FONT}" font-style="italic">'
+                             f'{symbol}</tspan>')
+                start = match.end()
+            parts.append(escape(value[start:]))
+            content = "".join(parts)
+        elif math:
             parts = re.split(r"(Ga|Bi|Ex|[abfknptux-zNXYZSαμφσλ])", value)
             parts = [escape(part) for part in parts]
             for index in range(1, len(parts), 2):
