@@ -45,6 +45,10 @@ E(X)=\int_{-\infty}^{\infty}x f(x)\,dx,\qquad
 V(X)=\int_{-\infty}^{\infty}(x-\mu)^2 f(x)\,dx,\qquad \mu=E(X).
 $$
 
+図では, 細い区間の確率を青い面積で示します. 区間の左端を $x$ とすると, 期待値への寄与は青い面積に $x$ を掛けた値で, 分散への寄与は青い面積に $(x-\mu)^2$ を掛けた値で近似できます.
+
+![同じ密度曲線の細い区間について, 区間確率に左端の値を掛ける場合と, 左端と平均の差の 2 乗を掛ける場合を並べた模式図です.](/images/fields/probability/prob-continuous/density-moment-weights.png){.wide}
+
 期待値には $\int_{-\infty}^{\infty}|x| f(x)\,dx<\infty$ を仮定します. $E(X^2)$ が有限なら, 連続型でも $V(X)=E(X^2)-E(X)^2$ を使えます. 中心の指標には中央値もあり, 連続型の中央値 $m$ は $F(m)=1/2$ を満たします. 密度が最大になる値は最頻値です.
 
 # 指数分布とガンマ分布 {#waiting-time-distributions}
@@ -61,6 +65,10 @@ f(x)=
 0 & (x<0).
 \end{cases}
 $$
+
+図で率 $\lambda$ が異なる曲線を比べると, 率が大きいほど待ち時間 $0$ での密度が高く, 曲線は早く $0$ に近づきます.
+
+![率を 0.5, 1, 1.5 とした指数分布の密度を同じ軸に重ねた図です.](/images/fields/probability/prob-continuous/exponential-rates.png){.wide}
 
 $e$ は自然対数の底です. 待ち時間が $t\geq 0$ 以内となる確率は, $0$ から $t$ までの面積にあたります.
 
