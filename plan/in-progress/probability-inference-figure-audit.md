@@ -1,3 +1,13 @@
+---
+plan_id: probability-inference-figure-audit
+status: in-progress
+created: 2026-11-28
+updated: 2026-11-28
+priority: medium
+next_actor: agent
+next_action: "描き直しは 2026-11-28 に完了. 本計画は親計画 probability-inference-fields の公開と同時に landed へ移す"
+---
+
 # 確率と確率分布・推測統計の図の点検
 
 ## 集計

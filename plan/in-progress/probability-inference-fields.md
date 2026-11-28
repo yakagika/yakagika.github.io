@@ -2,10 +2,10 @@
 plan_id: probability-inference-fields
 status: in-progress
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-11-28
 priority: medium
 next_actor: agent
-next_action: "本人がプレビューで 12 ブロックを読むのを待つ (2026-11-27 本人「本人がページを読んでから公開する」. プレビューは ~/.isolated-checkouts/preview-prob-inf を open: true にして build し, http://127.0.0.1:8765/ で配信). 指摘を直してから公開の作業 (open: true, 講義一覧のカード, dsproj の登録, 回帰分析からのリンクの整理). 歴史の節は偉人たちのスキャン (2026-11-30) と papers の handoff の受領後"
+next_action: "本人がプレビュー (http://127.0.0.1:8765/) で 12 ブロックを読むのを待つ. 指摘を直してから公開 (open: true, 講義一覧のカード, dsproj の登録, 回帰分析からのリンクの整理). 歴史の節はスキャン (2026-11-30) と papers の handoff の後"
 ---
 
 # 参考資料に確率と確率分布, 推測統計の 2 分野を加える

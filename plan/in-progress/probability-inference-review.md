@@ -1,3 +1,13 @@
+---
+plan_id: probability-inference-review
+status: in-progress
+created: 2026-11-27
+updated: 2026-11-28
+priority: medium
+next_actor: user
+next_action: "本人がプレビューで 12 ブロックを読み, 項目ごとに承認するのを待つ. 承認の後, 親計画 probability-inference-fields の公開の作業へ進む"
+---
+
 # 確率と確率分布・推測統計の公開前点検
 
 「確率と確率分布」7 ブロックと「推測統計」5 ブロックについて, 授業資料からの変更を項目ごとに承認するか, 修正してから公開するかを判断するための一覧. 承認の対象は 12 ブロックの本文と図で, 現 checkout では 58 図を掲載済み, 検定の 8 図は位置注釈の段階. 検定図の受入と点検の承認後, `open: true` に切り替え, 講義一覧に 2 分野のカードを追加し, dsproj の参考資料と分野一覧に登録する. 公開手順と文献調達は[本計画](probability-inference-fields.md)を参照.
