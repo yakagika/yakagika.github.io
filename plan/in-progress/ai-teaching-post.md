@@ -5,7 +5,7 @@ created: 2026-12-02
 updated: 2026-12-02
 priority: medium
 next_actor: user
-next_action: "Teams の記事の仮置き「preprint などを参照」のリンク先を本人に問い (候補は SSRN の harness の preprint), 文に組み込む. その後 codex の reviewer に通す. 対話の記事は凍結中"
+next_action: "アイコンを替えた比較の図の採否と, 本人が足した文 (判定できる人間がもはやいない) を見解の形にするかを本人に問う. その後 Teams の記事を codex の reviewer に通す. 対話の記事は凍結中"
 ---
 
 # ブログ記事: 学生が AI で出してくる成果物の水準と, 教員の指導の変化
@@ -74,6 +74,8 @@ AI をエージェントとハーネスの段階で使っている教員と, チ
 - 本人の最終修正 (2026-12-02) の後に残っていること: (1) 「(こういった内容は,最近の私のpreprintなどを参照して欲しい リンク貼る.)」という仮置きがある. どの preprint へリンクするかを本人に問う. (2) 本人が足した文に「また.」の誤記と, 句読点の後や和文と英数字の間の空白の欠けがあるので直す. (3) 本人の依頼で, 比較の図 `images/common/agent/ai-usage-context.png` (共通資料 `lectures/common/agent.md` でも使う) を作り直す. 枠と箇条書きの位置がずれていて品質が低い. 構図を保ったまま SVG で描き直し, PNG に書き出す (skill figure-codex-svg の手順. 囲みの中の文字は表示幅から逆算する). 共通資料と Teams の記事の両方の図が変わるので, 共通資料の側は公開用の checkout で commit する.
 - 比較の図を描き直した (commit deed4a49): 構図と語を保ち, 吹き出しを話し手の icon の横に置いて箇条を枠の内側にそろえた. SVG を `images/common/agent/ai-usage-context.svg` に置き, PNG は 2560×1792. 生成 script は gitignore の `_scratch/ai-teaching-post/gen-ai-usage-context.py`. 共通資料の公開版 (docs/) には次の publish で入る. 本人が足した文の誤記 (「また.」) と空白は直した.
 - preprint の候補: 仮置きの文脈 (規則と手順と材料を渡せば出力は相当程度に信頼可能になる) に合うのは SSRN の preprint「An Algebraic Accounting DSL as a Harness for LLM Agents: An Evaluation with Exchange Algebra」(DOI 10.2139/ssrn.7703980). リンク先を本人に問う.
+- 本人の回答 (AUQ): preprint は SSRN の harness の preprint にリンクした. 図は「もう一段階修正. アイコンは既存のもの (必要ならダウンロード) か ChatGPT で生成したピクトグラムを使う」. Material Design Icons (Apache-2.0) の robot-outline, account-school-outline, account-tie-outline に替えた (commit e58f8dcd). 出典は SVG の注記. 取得したアイコンは `_scratch/ai-teaching-post/icons/`.
+- 本人が 140 行目の後に 2 文を足した (統計学の専門家ではないこと, 判定できる人間がもはやいない分野があること). 空白と文の区切りだけ直した. 「分野によっては判定できる人間がもはや存在しない」は他分野への一般化を断定で書いており, 本人が採った規約 (価値判断と一般化は見解として書く) に当たるので, 扱いを本人に問う.
 - 対話の記事は本人の指示で凍結した (本人が後で見る). それまで agent は手を付けない.
 
 ## 対話の記事 (別記事)
