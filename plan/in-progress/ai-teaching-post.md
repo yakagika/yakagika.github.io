@@ -5,7 +5,7 @@ created: 2026-12-02
 updated: 2026-12-02
 priority: medium
 next_actor: user
-next_action: "Teams の記事は本文が固まった. 学生 2 人の同意と 12/5 の発表を待ち, 本人の承認後に posts/ と images/posts/ai-teaching/ へ移して公開する (共通資料の比較の図もその publish で公開版に入る). 確認用の worktree と HTTP server は本人の確認が済んだら消す. 対話の記事は凍結中"
+next_action: "Teams の記事を 2026-12-02 に publish した. 残りは対話の記事 (凍結中. 本人が後で見る) と, 確認用の worktree と HTTP server の片付け"
 ---
 
 # ブログ記事: 学生が AI で出してくる成果物の水準と, 教員の指導の変化
@@ -40,8 +40,8 @@ AI をエージェントとハーネスの段階で使っている教員と, チ
 1. [x] 下書き (`_scratch/ai-teaching-post/post.md`, 画像は `_scratch/ai-teaching-post/img/`). `_scratch/` は gitignore されていて, この repo は GitHub で公開されているため, 同意前の資料を repo に入れない.
 2. [ ] 本人が下書きを読んで直す (確認用の worktree の build で読む. 節「対話の記事 (別記事)」の確認用の build を参照).
 3. [x] 別ベンダの reviewer (codex) に, 主張と素材の対応, 断定の強さ, 読者への伝わり方を見てもらう (2026-12-02 完了).
-4. [ ] 学生 2 人に掲載箇所を見せて同意を得る.
-5. [ ] 2026-12-05 の発表の後, 記事を `posts/<公開日>-ai-teaching.md` に, 画像を `images/posts/ai-teaching/` に移し, `date` を公開日にする. 画像の容量を確かめ, 必要なら縮小する.
+4. [x] 学生 2 人に掲載箇所を見せて同意を得る (2026-12-02 本人「同意を取りました」).
+5. [x] (本人判断で 12/5 の発表を待たずに公開. 研究会で, 記事に結論の部分がないため) 2026-12-05 の発表の後, 記事を `posts/<公開日>-ai-teaching.md` に, 画像を `images/posts/ai-teaching/` に移し, `date` を公開日にする. 画像の容量を確かめ, 必要なら縮小する.
 6. [ ] build して表示を確かめ, 公開する. 計画を landed へ移す.
 
 ## chat からの handoff との関係 (2026-12-02 検討. 決定済み)
