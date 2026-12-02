@@ -434,18 +434,22 @@ main = do
     match "pages/index.html" $ do
         route $ customRoute (const "index.html")
         compile $ do
-            allFeatured <- recentByMtime =<< featured =<< filterOpen =<< loadAll "posts/*"
-            blogPosts <- filterM (fmap not . isResearch) allFeatured
-            researchPosts <- fmap (take 6) (filterM isResearch allFeatured)
-            lectures <- fmap (take 6) (recentByMtime =<< featured =<< filterOpen =<< loadAll "lectures/**")
-            -- Elevate the newest featured Blog post as a lead card; the rest form the grid.
+            -- 公開日 (date) の新しい順. ファイルの更新時刻では並べない
+            -- (移転先の案内やリンクの追加だけで順序が変わるため. 2026-12-02 本人裁定).
+            allPosts <- recentFirst =<< filterOpen =<< loadAll "posts/*"
+            -- Research: category が research の記事を featured に関係なく新しい順に 6 件.
+            researchPosts <- fmap (take 6) (filterM isResearch allPosts)
+            -- Blog: research 以外で featured: false でない記事を新しい順に. 先頭を Featured の枠に,
+            -- 残りの 6 件を一覧にする.
+            blogPosts <- fmap (take 7) (filterM (fmap not . isResearch) =<< notHidden allPosts)
             let (leadPosts, restPosts) = splitAt 1 blogPosts
+            -- Lectures は講義の並びと分野へのカードを pages/index.html に直接書く
+            -- (講義一覧のページ pages/lectures.markdown のカードと揃える).
             let indexContext =
                     versionCtx <>
                     listField "featuredLead" (postCtx tags) (return leadPosts) <>
                     listField "posts" (postCtx tags) (return restPosts) <>
                     listField "research" (postCtx tags) (return researchPosts) <>
-                    listField "lectures" (postCtx tags) (return lectures) <>
                     (if null researchPosts then mempty else constField "hasResearch" "yes") <>
                     field "tags" (\_ -> renderTagCloudChips tags) <>
                     defaultContext
@@ -712,10 +716,11 @@ photographCtx = mconcat
 
 
 --------------------------------------------------------------------------------
-featured :: MonadMetadata m => [Item a] -> m [Item a]
-featured = filterM $ \item -> do
+-- | Home の Blog の欄から外す記事 (featured: false) を除く.
+notHidden :: MonadMetadata m => [Item a] -> m [Item a]
+notHidden = filterM $ \item -> do
     val <- getMetadataField (itemIdentifier item) "featured"
-    pure $ val == Just "true"
+    pure $ val /= Just "false"
 
 
 --------------------------------------------------------------------------------
@@ -824,12 +829,3 @@ escapeHtmlChars = concatMap f
     f '&' = "&amp;"
     f '"' = "&quot;"
     f c   = [c]
-
---------------------------------------------------------------------------------
--- | Sort items by file modification time (most recent first)
-recentByMtime :: [Item a] -> Compiler [Item a]
-recentByMtime items = do
-    itemsWithTime <- mapM (\item -> do
-        time <- getItemModificationTime (itemIdentifier item)
-        return (item, time)) items
-    return $ map fst $ sortBy (\(_, t1) (_, t2) -> compare (Down t1) (Down t2)) itemsWithTime
