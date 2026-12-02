@@ -1,12 +1,12 @@
 ---
-status: in-progress
-next_actor: agent
-next_action: "worktree .claude/worktrees/home-selection (branch home-selection) で Home の生成を確かめ, commit → main へ ff-merge → main で stack build → bash publish.sh (本人の指示「Home 画面の表示の選び方をチェック」に続く修正. publish は本人の依頼の範囲)"
+status: landed
+next_actor: none
+next_action: "完了 (2026-12-02 publish)"
 ---
 
 # Home 画面の各欄の選び方を公開日の順にする
 
-状態: in-progress (2026-12-02 起票)
+状態: landed (2026-12-02 起票, 同日に publish)
 
 ## 背景
 
@@ -30,8 +30,8 @@ next_action: "worktree .claude/worktrees/home-selection (branch home-selection) 
 1. [x] `src/Main.hs`: index の選び方を `recentFirst` (公開日) に変え, `featured` 関数を `notHidden` (featured: false を外す) に替え, 使わなくなった `recentByMtime` を消す.
 2. [x] `pages/index.html`: Lectures の欄をカードにする.
 3. [x] worktree で build し, Home の各欄を確かめた (Research 3 件に manual が入る, Lectures はカード 4 枚, Blog の先頭は「AI を前提とした講義とは?」).
-4. [ ] commit → main へ ff-merge → main で `stack build` → `bash publish.sh` (publish.sh には実行権限がない).
-5. [ ] 計画を landed へ移す.
+4. [x] commit (f1158e53) → main へ ff-merge → main で `stack build` → `bash publish.sh` (publish.sh には実行権限がない).
+5. [x] 計画を landed へ移した.
 
 ## 注意
 
