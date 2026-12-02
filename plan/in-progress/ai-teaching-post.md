@@ -5,7 +5,7 @@ created: 2026-12-02
 updated: 2026-12-02
 priority: medium
 next_actor: user
-next_action: "アイコンを替えた比較の図の採否と, 本人が足した文 (判定できる人間がもはやいない) を見解の形にするかを本人に問う. その後 Teams の記事を codex の reviewer に通す. 対話の記事は凍結中"
+next_action: "codex の点検 (起動済み) の結果を受け取り, 指摘を裁定して本人に示す. その後, 学生 2 人の同意と 12/5 の発表を待って公開. 対話の記事は凍結中"
 ---
 
 # ブログ記事: 学生が AI で出してくる成果物の水準と, 教員の指導の変化
@@ -76,6 +76,8 @@ AI をエージェントとハーネスの段階で使っている教員と, チ
 - preprint の候補: 仮置きの文脈 (規則と手順と材料を渡せば出力は相当程度に信頼可能になる) に合うのは SSRN の preprint「An Algebraic Accounting DSL as a Harness for LLM Agents: An Evaluation with Exchange Algebra」(DOI 10.2139/ssrn.7703980). リンク先を本人に問う.
 - 本人の回答 (AUQ): preprint は SSRN の harness の preprint にリンクした. 図は「もう一段階修正. アイコンは既存のもの (必要ならダウンロード) か ChatGPT で生成したピクトグラムを使う」. Material Design Icons (Apache-2.0) の robot-outline, account-school-outline, account-tie-outline に替えた (commit e58f8dcd). 出典は SVG の注記. 取得したアイコンは `_scratch/ai-teaching-post/icons/`.
 - 本人が 140 行目の後に 2 文を足した (統計学の専門家ではないこと, 判定できる人間がもはやいない分野があること). 空白と文の区切りだけ直した. 「分野によっては判定できる人間がもはや存在しない」は他分野への一般化を断定で書いており, 本人が採った規約 (価値判断と一般化は見解として書く) に当たるので, 扱いを本人に問う.
+- 本人の回答 (AUQ): 断定の文「…判定できる人間がもはや存在しなくなっている」は今のまま残す (blog-essay §3 の例外としてこの 1 文だけ). アイコンを替えた比較の図を採用.
+- 2026-12-02: ロードマップ 3 の codex による点検を起動した (gpt-6.2-astra, read-only, 画像は送らず本文だけ). 結果は scratchpad の review/review.md. 受け取ったら指摘を裁定し, 直すものは本人に示す.
 - 対話の記事は本人の指示で凍結した (本人が後で見る). それまで agent は手を付けない.
 
 ## 対話の記事 (別記事)
