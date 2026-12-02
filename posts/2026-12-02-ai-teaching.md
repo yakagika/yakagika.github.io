@@ -7,6 +7,7 @@ tags:
     - data-science
     - coding-agent
 date: 2026-12-02
+featured: true
 tableOfContents: true
 katex: true
 ---
