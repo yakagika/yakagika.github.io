@@ -38,7 +38,7 @@ next_action: "なし (完了). 本人の作業も 2026-12-03 に済んだ"
 4. description: 2026-12-03 に commit 7e5c5fa3 で完了. 本人の選択で, 手書きは主要な 5 ページだけにし, 他は build のときに本文の最初の段落から作る (約 340 ページ).
 
 本人の作業 (この計画の外): Google Search Console と Bing Webmaster Tools に sitemap を登録する. Hackage, GitHub の README, researchmap からこのサイトへリンクを張る.
-2026-12-03 の状況: Search Console への sitemap の送信と Bing Webmaster Tools への登録を本人が済ませた. researchmap は整備済み. ExchangeAlgebra の README と Hackage からはリンクを張らないと本人が決めた. GitHub のプロフィールの Website 欄は本人が入れる.
+2026-12-03 の状況: Search Console への sitemap の送信と Bing Webmaster Tools への登録を本人が済ませた. researchmap は整備済み. ExchangeAlgebra の README と Hackage からはリンクを張らないと本人が決めた. GitHub のプロフィールの Website 欄にも本人がこのサイトを入れた.
 
 ## コスト見積もり
 
