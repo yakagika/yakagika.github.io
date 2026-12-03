@@ -20,10 +20,11 @@ import           Text.Pandoc.Shared (stringify)
 import           Text.Pandoc.Walk (walk)
 import qualified Data.Set as S
 import Control.Monad (foldM, mplus)
-import Data.Char (toLower)
-import Data.List (elemIndex, find, isPrefixOf, sortBy)
+import Data.Char (isDigit, toLower)
+import Data.List (elemIndex, find, isPrefixOf, sortBy, sortOn)
 import Data.Maybe (fromMaybe, isJust)
 import Data.Ord (Down(..))
+import Text.Read (readMaybe)
 import           Data.Time.Clock (UTCTime)
 import           Data.Time.Clock.POSIX (getPOSIXTime)
 import           Hakyll
@@ -506,6 +507,42 @@ main = do
                 >>= relativizeUrls
 
 
+    -- llms.txt: LLM に向けたサイトの案内 (https://llmstxt.org の形式).
+    -- 記事は posts から, 講義の並びと分野は BlockSite の llms-blocks から, 講義資料の章は
+    -- lectures から作る. 旧 dsp のページ (lectures/dsp) は講義の並びへ移ったので入れない.
+    create ["llms.txt"] $ do
+        route idRoute
+        compile $ do
+            posts <- recentFirst =<< filterOpen
+                =<< (loadAllSnapshots "posts/*" "content" :: Compiler [Item String])
+            lectures <- filterOpen =<< (loadAllSnapshots
+                ("lectures/**" .&&. complement "lectures/dsp/**") "content" :: Compiler [Item String])
+            blockSections <- loadBody "llms-blocks"
+            postLines <- mapM (llmsEntry siteRoot) posts
+            lectureLines <- mapM (llmsEntry siteRoot) (sortOn (chapterOrder . itemIdentifier) lectures)
+            makeItem $ unlines $
+                [ "# yakagika"
+                , ""
+                , "> 赤木 茅 (Kaya Akagi, 千葉商科大学 基盤教育機構 准教授) の個人サイト. "
+                  ++ "経済統計, リアルタイムエコノミー, エージェントベースシミュレーション, "
+                  ++ "Haskell (交換代数のライブラリ ExchangeAlgebra) についての記事と, "
+                  ++ "データサイエンスと関数型プログラミングの講義資料を日本語で公開している."
+                , ""
+                , "講義資料は, 講義ごとの並び (courses) と, 複数の講義で共有する分野別の参考資料 (fields) に分かれる. "
+                  ++ "講義の並びの各回は, 参考資料のブロックを組み合わせて作る."
+                , ""
+                , "## 記事"
+                , ""
+                ] ++ postLines ++ [""] ++ lines blockSections ++
+                [ ""
+                , "## Optional"
+                , ""
+                , "- [研究](" ++ siteRoot ++ "/research.html): 研究に関する記事の一覧"
+                , "- [講義資料の一覧](" ++ siteRoot ++ "/lectures.html): 講義の並び, 章ごとの講義資料, 参考資料の分野"
+                , "- [記事の一覧](" ++ siteRoot ++ "/posts.html)"
+                , "- [RSS](" ++ siteRoot ++ "/rss.xml)"
+                ] ++ lectureLines
+
     -- robots.txt: crawler への許可と sitemap の所在.
     match "robots.txt" $ do
         route idRoute
@@ -673,6 +710,29 @@ jsonLdField = field "jsonLd" $ \item -> do
     tags <- getTags ident
     route <- getRoute ident
     maybe (noResult "jsonLd") pure (route >>= jsonLdScript title description date tags)
+
+
+--------------------------------------------------------------------------------
+-- | llms.txt の 1 行: "- [題名](URL): 説明". 説明が仮置きの「資料」なら省く.
+llmsEntry :: String -> Item a -> Compiler String
+llmsEntry root item = do
+    let ident = itemIdentifier item
+    title <- fromMaybe (toFilePath ident) <$> getMetadataField ident "title"
+    description <- getMetadataField ident "description"
+    route <- getRoute ident
+    let url = maybe "" ((root ++) . toUrl) route
+        note = case description of
+            Just d | d /= "資料", not (null d) -> ": " ++ unwords (lines d)
+            _ -> ""
+    pure ("- [" ++ title ++ "](" ++ url ++ ")" ++ note)
+
+-- | 章の並び順: ディレクトリ, 名前の文字の部分, 名前の番号の順 (fp2 を fp10 より前に置く).
+chapterOrder :: Identifier -> (FilePath, String, Int)
+chapterOrder ident =
+    let path = toFilePath ident
+        name = takeBaseName path
+        (digitsRev, restRev) = span isDigit (reverse name)
+    in (takeDirectory path, reverse restRev, fromMaybe 0 (readMaybe (reverse digitsRev)))
 
 
 --------------------------------------------------------------------------------

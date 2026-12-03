@@ -96,6 +96,10 @@ blockRules fixtures root reader writer ctx cite = do
   create ["block-site-sources"] $ compile $ do
     void (loadAll (inputs .&&. hasVersion "source") :: Compiler [Item String])
     makeItem ("" :: String)
+  -- llms.txt に入れる講義の並びと分野の節. 出力はせず (route なし), Main の llms.txt が読み込む.
+  create ["llms-blocks"] $ compile $ do
+    dependOnSources
+    makeItem (llmsBlockSections root site)
   let register path compiler = create [fromFilePath path] $ do
         route idRoute
         compile $ dependOnSources >> compiler
@@ -213,6 +217,17 @@ blockRules fixtures root reader writer ctx cite = do
         label
           | showTitle = []
           | otherwise = [P.Strong [P.Str (T.pack (blockTitle (lessonBlock part)))], P.Space]
+
+-- | llms.txt の節: 公開中の講義の並びと, 参考資料の分野. 1 行に 1 件の Markdown のリスト.
+llmsBlockSections :: String -> Site -> String
+llmsBlockSections root site = unlines $
+  ["## 講義の並び", ""]
+  ++ [entry (courseTitle c) (coursePath c) (courseDescription c) | c <- siteCourses site, courseOpen c]
+  ++ ["", "## 参考資料の分野", ""]
+  ++ [entry (fieldTitle f) (fieldPath f) (fieldDescription f) | f <- siteFields site]
+  where
+    entry title path description = "- [" ++ title ++ "](" ++ root ++ "/" ++ path ++ ")"
+      ++ (if null description then "" else ": " ++ unwords (lines description))
 
 dependOnSources :: Compiler ()
 dependOnSources = void (loadBody "block-site-sources" :: Compiler String)
