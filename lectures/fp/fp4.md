@@ -1,6 +1,5 @@
 ---
 title: 関数型プログラミング Ch4 スクリプトファイルとエラー対応
-description: 資料
 tags:
     - algebra
     - lecture

@@ -1,6 +1,5 @@
 ---
 title: データサイエンス実践 Ch12 総合実習
-description: 資料
 tags:
     - dsp
     - datascience

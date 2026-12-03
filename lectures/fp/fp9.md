@@ -1,6 +1,5 @@
 ---
 title: 関数型プログラミング Ch9 圏と多相データ型
-description: 資料
 tags:
     - algebra
     - lecture

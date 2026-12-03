@@ -1,6 +1,5 @@
 ---
 title: 関数型プログラミング Ch7 代数的データ型と関係
-description: 資料
 tags:
     - algebra
     - lecture

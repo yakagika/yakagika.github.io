@@ -1,6 +1,5 @@
 ---
 title: 特別講義DS Ch1 本資料の読み方
-description: 資料
 tags:
     - datascience
     - statistics

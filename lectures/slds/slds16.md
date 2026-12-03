@@ -1,6 +1,5 @@
 ---
 title: 特別講義DS Ch16 カテゴリーデータ処理
-description: 資料
 tags:
     - datascience
     - statistics

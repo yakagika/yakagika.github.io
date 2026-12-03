@@ -12,6 +12,8 @@ FIXTURE_FITTING_INTRO
 
 [当てはめ](block:sample-fitting#fit), [数式](#数式), [当てはめの演習](#exercise-sample-fitting-1)を参照できます.
 
+単回帰の当てはめでは, 一つの説明変数から目的変数を予測する直線を最小二乗法で求めます.
+
 # 当てはめ {#fit}
 
 ## 数式

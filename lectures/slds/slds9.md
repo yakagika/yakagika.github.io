@@ -1,6 +1,5 @@
 ---
 title: 特別講義DS Ch9 データの数値化
-description: 資料
 tags:
     - datascience
     - statistics

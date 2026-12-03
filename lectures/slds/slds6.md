@@ -1,6 +1,5 @@
 ---
 title: 特別講義DS Ch6 データの取得と編集
-description: 資料
 tags:
     - datascience
     - statistics

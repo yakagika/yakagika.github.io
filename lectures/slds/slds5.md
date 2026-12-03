@@ -1,6 +1,5 @@
 ---
 title: 特別講義DS Ch5 ライブラリの利用
-description: 資料
 tags:
     - datascience
     - statistics

@@ -1,6 +1,5 @@
 ---
 title: "データサイエンス実践 Ch2 分析設計: データ分析の進め方"
-description: 資料
 tags:
     - dsp
     - datascience

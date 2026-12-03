@@ -1,6 +1,5 @@
 ---
 title: 関数型プログラミング Ch1 イントロダクション
-description: 資料
 tags:
     - algebra
     - lecture

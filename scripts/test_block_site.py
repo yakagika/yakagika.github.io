@@ -433,6 +433,8 @@ def check_html(site: Path) -> None:
           and json.loads(structured[0]).get("@type") == "LearningResource"
           and json.loads(structured[0]).get("name") == "単回帰の当てはめ",
           "A block page must carry one LearningResource JSON-LD with the block title")
+    check('<meta name="description" content="単回帰の当てはめでは, 一つの説明変数から目的変数を予測する直線を最小二乗法で求めます.">' in fitting,
+          "A block page without a description must use its first plain paragraph as the meta description")
     check(fitting.index("FIXTURE_FITTING_INTRO") < fitting.index('<h1 id="fit">当てはめ</h1>'),
           "The foreword must precede the first heading on the merged page")
     check('class="nav-title">当てはめ</span>' in pages[RESIDUALS].source,

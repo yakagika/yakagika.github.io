@@ -1,6 +1,5 @@
 ---
 title: 特別講義DS 補足C YouTube Data APIによる動画・チャンネルデータの取得
-description: 資料
 tags:
     - datascience
     - statistics

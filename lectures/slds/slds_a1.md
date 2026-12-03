@@ -1,6 +1,5 @@
 ---
 title: 特別講義DS 補足A EDINET APIによる財務データの取得と回帰分析
-description: 資料
 tags:
     - datascience
     - statistics

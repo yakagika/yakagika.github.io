@@ -31,6 +31,7 @@ import           Hakyll
 
 import qualified Data.Map as M
 import           StructuredData (jsonLdScript, siteRootUrl)
+import           LeadParagraph (leadParagraph)
 import Text.Pandoc.Highlighting
 import Skylighting.Types (Style(..), TokenStyle(..), TokenType(..), defStyle, toColor)
 
@@ -214,7 +215,7 @@ main = do
   now <- getPOSIXTime
   let cssVersion = show (round now :: Integer)
       siteRoot = siteRootUrl
-      versionCtx = constField "cssVersion" cssVersion <> metaDescriptionField <> metaTitleField <> pageUrlField siteRoot <> jsonLdField
+      versionCtx = constField "cssVersion" cssVersion <> metaDescriptionField <> autoDescriptionField <> metaTitleField <> pageUrlField siteRoot <> jsonLdField
   fixtures <- (== Just "1") <$> lookupEnv "BLOG_FIXTURES"
   let siteConfig = config fixtures
   hakyllWith siteConfig $ checkedRoutes siteConfig $ \pathKey -> do
@@ -307,6 +308,7 @@ main = do
             blog <- filterM (fmap not . isResearch) posts
             let ctx = versionCtx <>
                         constField "title" "Posts" <>
+                        constField "description" "yakagika のブログ記事の一覧です. Haskell, 交換代数, AI エージェントを使った研究と教育の運用などを扱います." <>
                         listField "posts" (postCtx tags) (return blog) <>
                         defaultContext
             makeItem ""
@@ -323,6 +325,7 @@ main = do
             research <- filterM isResearch posts
             let ctx = versionCtx <>
                         constField "title" "Research" <>
+                        constField "description" "研究に関する記事の一覧です. 交換代数の Haskell ライブラリ exchangealgebra などを扱います." <>
                         listField "posts" (postCtx tags) (return research) <>
                         defaultContext
             makeItem ""
@@ -341,6 +344,7 @@ main = do
             posts <- recentFirst =<< loadAll pattern
             let ctx = versionCtx <>
                         constField "title" title <>
+                        constField "description" ("タグ「" ++ tag ++ "」が付いた記事の一覧です.") <>
                         listField "posts" (postCtx tags) (return posts) <>
                         defaultContext
             makeItem ""
@@ -415,6 +419,7 @@ main = do
             lectures <- recentFirst =<< loadAll pattern
             let ctx = versionCtx <>
                         constField "title" title <>
+                        constField "description" ("タグ「" ++ tag ++ "」が付いた講義資料の一覧です.") <>
                         listField "lectures" (postCtx tags) (return lectures) <>
                         defaultContext
             makeItem ""
@@ -677,8 +682,19 @@ renderTagCloudChips = renderTags makeChip concat
 -- front matter を持たない生成ページでは値を返さず, template 側の既定に落ちる.
 metaDescriptionField :: Context a
 metaDescriptionField = field "metaDescription" $ \item -> do
-    description <- getMetadataField (itemIdentifier item) "description"
+    description <- realDescription <$> getMetadataField (itemIdentifier item) "description"
     maybe (noResult "metaDescription") (pure . escapeHtml) description
+
+-- | front matter の description のうち, 説明文として使えるもの (空を除く).
+realDescription :: Maybe String -> Maybe String
+realDescription (Just d) | not (null d) = Just d
+realDescription _ = Nothing
+
+-- | description を持たないページの説明文. default.html を適用する時点の本文
+-- (itemBody) の最初の段落から取る. 抽出の条件は LeadParagraph にある.
+autoDescriptionField :: Context String
+autoDescriptionField = field "autoDescription" $ \item ->
+    maybe (noResult "autoDescription") (pure . escapeHtml) (leadParagraph (itemBody item))
 
 
 -- | og:title に入れる題名. description と同じ理由で escape した値を別の key で渡す.
@@ -705,7 +721,7 @@ jsonLdField :: Context a
 jsonLdField = field "jsonLd" $ \item -> do
     let ident = itemIdentifier item
     title <- getMetadataField ident "title"
-    description <- getMetadataField ident "description"
+    description <- realDescription <$> getMetadataField ident "description"
     date <- getMetadataField ident "date"
     tags <- getTags ident
     route <- getRoute ident
@@ -713,17 +729,15 @@ jsonLdField = field "jsonLd" $ \item -> do
 
 
 --------------------------------------------------------------------------------
--- | llms.txt の 1 行: "- [題名](URL): 説明". 説明が仮置きの「資料」なら省く.
+-- | llms.txt の 1 行: "- [題名](URL): 説明". 説明が無ければ省く.
 llmsEntry :: String -> Item a -> Compiler String
 llmsEntry root item = do
     let ident = itemIdentifier item
     title <- fromMaybe (toFilePath ident) <$> getMetadataField ident "title"
-    description <- getMetadataField ident "description"
+    description <- realDescription <$> getMetadataField ident "description"
     route <- getRoute ident
     let url = maybe "" ((root ++) . toUrl) route
-        note = case description of
-            Just d | d /= "資料", not (null d) -> ": " ++ unwords (lines d)
-            _ -> ""
+        note = maybe "" ((": " ++) . unwords . lines) description
     pure ("- [" ++ title ++ "](" ++ url ++ ")" ++ note)
 
 -- | 章の並び順: ディレクトリ, 名前の文字の部分, 名前の番号の順 (fp2 を fp10 より前に置く).

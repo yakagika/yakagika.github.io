@@ -1,6 +1,5 @@
 ---
 title: プログラミング基礎 4 データの取得と編集
-description: 資料
 tags:
     - programming
     - python

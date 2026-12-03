@@ -1,6 +1,5 @@
 ---
 title: 特別講義DS 補足B X(Twitter) APIによるデータの取得
-description: 資料
 tags:
     - datascience
     - statistics

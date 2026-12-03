@@ -1,6 +1,5 @@
 ---
 title: データサイエンス実践 Ch15 欠損値補定 (選択)
-description: 資料
 tags:
     - dsp
     - datascience

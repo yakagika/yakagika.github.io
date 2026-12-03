@@ -1,6 +1,5 @@
 ---
 title: 特別講義DS Ch10 検定
-description: 資料
 tags:
     - datascience
     - statistics

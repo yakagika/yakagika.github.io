@@ -1,6 +1,5 @@
 ---
 title: プログラミング基礎 5 アルゴリズムとPythonの基本構文
-description: 資料
 tags:
     - programming
     - python

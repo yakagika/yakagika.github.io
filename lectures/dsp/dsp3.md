@@ -1,6 +1,5 @@
 ---
 title: データサイエンス実践 Ch3 データの可視化
-description: 資料
 tags:
     - dsp
     - datascience

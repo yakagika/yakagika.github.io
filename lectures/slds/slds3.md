@@ -1,6 +1,5 @@
 ---
 title: 特別講義DS Ch3 Pythonと環境構築
-description: 資料
 tags:
     - datascience
     - statistics

@@ -1,6 +1,5 @@
 ---
 title: 関数型プログラミング Ch6 関数(応用編)
-description: 資料
 tags:
     - algebra
     - lecture

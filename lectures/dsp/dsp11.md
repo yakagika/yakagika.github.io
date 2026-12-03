@@ -1,6 +1,5 @@
 ---
 title: データサイエンス実践 Ch11 画像認識
-description: 資料
 tags:
     - dsp
     - datascience

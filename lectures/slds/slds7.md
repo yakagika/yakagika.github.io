@@ -1,6 +1,5 @@
 ---
 title: 特別講義DS Ch7 アルゴリズムとPythonの基本構文
-description: 資料
 tags:
     - datascience
     - statistics

@@ -1,6 +1,5 @@
 ---
 title: 特別講義DS Ch8 データの可視化
-description: 資料
 tags:
     - datascience
     - statistics

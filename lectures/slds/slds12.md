@@ -1,6 +1,5 @@
 ---
 title: 特別講義DS Ch12 一般化線形モデル
-description: 資料
 tags:
     - datascience
     - statistics

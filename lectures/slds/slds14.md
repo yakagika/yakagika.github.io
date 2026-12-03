@@ -1,6 +1,5 @@
 ---
 title: 特別講義DS Ch14 ニューラルネットワーク(画像認識)
-description: 資料
 tags:
     - datascience
     - statistics

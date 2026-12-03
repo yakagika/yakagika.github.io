@@ -1,6 +1,5 @@
 ---
 title: 共通資料 Google Colaboratory による GPU 計算
-description: 資料
 tags:
     - programming
     - lecture

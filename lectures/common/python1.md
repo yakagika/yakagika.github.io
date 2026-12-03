@@ -1,6 +1,5 @@
 ---
 title: プログラミング基礎 1 Pythonと環境構築
-description: 資料
 tags:
     - programming
     - python

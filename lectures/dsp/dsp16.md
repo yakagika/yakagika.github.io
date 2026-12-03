@@ -1,6 +1,5 @@
 ---
 title: データサイエンス実践 Ch16 因果推論 (選択)
-description: 資料
 tags:
     - dsp
     - datascience

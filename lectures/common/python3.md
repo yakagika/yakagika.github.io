@@ -1,6 +1,5 @@
 ---
 title: プログラミング基礎 3 ライブラリの利用
-description: 資料
 tags:
     - programming
     - python

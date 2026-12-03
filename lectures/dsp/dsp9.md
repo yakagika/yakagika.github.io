@@ -1,6 +1,5 @@
 ---
 title: データサイエンス実践 Ch9 自然言語処理
-description: 資料
 tags:
     - dsp
     - datascience

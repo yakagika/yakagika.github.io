@@ -1,6 +1,5 @@
 ---
 title: 共通資料 バージョン管理とGitHub
-description: 資料
 tags:
     - programming
     - lecture

@@ -1,6 +1,5 @@
 ---
 title: データサイエンス実践 Ch10 Transformer の学習
-description: 資料
 tags:
     - dsp
     - datascience

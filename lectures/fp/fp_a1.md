@@ -1,6 +1,5 @@
 ---
 title: 関数型プログラミング 補足A 計算量とデータ構造の性能
-description: 資料
 tags:
     - algebra
     - lecture

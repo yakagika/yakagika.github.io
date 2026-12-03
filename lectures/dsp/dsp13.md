@@ -1,6 +1,5 @@
 ---
 title: データサイエンス実践 Ch13 一般化線形モデル (選択)
-description: 資料
 tags:
     - dsp
     - datascience

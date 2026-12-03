@@ -1,6 +1,5 @@
 ---
 title: データサイエンス実践 Ch5 回帰分析
-description: 資料
 tags:
     - dsp
     - datascience

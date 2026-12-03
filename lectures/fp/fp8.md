@@ -1,6 +1,5 @@
 ---
 title: 関数型プログラミング Ch8 型クラスと代数構造
-description: 資料
 tags:
     - algebra
     - lecture

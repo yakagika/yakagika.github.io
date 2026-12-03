@@ -1,6 +1,5 @@
 ---
 title: プログラミング基礎 2 Pythonことはじめ
-description: 資料
 tags:
     - programming
     - python

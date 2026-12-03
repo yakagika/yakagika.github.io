@@ -1,6 +1,5 @@
 ---
 title: データサイエンス実践 Ch14 質問紙調査とカテゴリーデータ (選択)
-description: 資料
 tags:
     - dsp
     - datascience

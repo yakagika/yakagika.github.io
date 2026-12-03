@@ -1,6 +1,5 @@
 ---
 title: データサイエンス実践 Ch8 ニューラルネットワークと Transformer
-description: 資料
 tags:
     - dsp
     - datascience

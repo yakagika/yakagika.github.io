@@ -1,6 +1,5 @@
 ---
 title: 共通資料 コーディングエージェントの利用
-description: 資料
 tags:
     - programming
     - lecture

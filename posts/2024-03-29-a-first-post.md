@@ -467,7 +467,6 @@ tags <- buildTagsWithList ["posts/*","lectures/*"] (fromCapture "tags/*.html")
 ~~~ md
 ---
 title: 特別講義(データサイエンス)
-description: 資料
 tags:
     - datascience
     - statistics

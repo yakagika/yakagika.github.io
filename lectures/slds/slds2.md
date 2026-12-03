@@ -1,6 +1,5 @@
 ---
 title: 特別講義DS Ch2 データサイエンスを始めよう
-description: 資料
 tags:
     - datascience
     - statistics

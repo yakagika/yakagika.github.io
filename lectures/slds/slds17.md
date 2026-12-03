@@ -1,6 +1,5 @@
 ---
 title: 特別講義DS Ch17 時系列分析(執筆中)
-description: 資料
 tags:
     - datascience
     - statistics
