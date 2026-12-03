@@ -3,6 +3,7 @@ module BlockSite (checkedRoutes, blockRules, sitemapItems, generatedMtime) where
 
 import BlockModel
 import BlockViews
+import CommitDates (CommitDates, modifiedDate)
 import Control.Monad (foldM, forM, forM_, unless, void, when)
 import Control.Monad.IO.Class (liftIO)
 import qualified Control.Monad.RWS as RWS
@@ -241,12 +242,12 @@ sitemapItems conf key outputs = do
   unsafeCompiler $ forgetRemovedPages conf key [p | (p,_,_) <- outputs]
   pure (concat items)
 
-generatedMtime :: Outputs -> Context String
-generatedMtime outputs = field "mtime" $ \item -> do
+generatedMtime :: CommitDates -> Outputs -> Context String
+generatedMtime dates outputs = field "mtime" $ \item -> do
   let sourceMap = M.fromList [(p,src) | (p,src,_) <- outputs]
   case M.lookup (toFilePath $ itemIdentifier item) sourceMap of
     Nothing -> noResult "existing sitemap entry"
-    Just src -> formatTime defaultTimeLocale "%Y-%m-%d" <$> getItemModificationTime (fromFilePath src)
+    Just src -> modifiedDate dates src
 
 -- Hakyll watch re-registers create rules, but leaves their old output on disk.
 -- Only remove paths registered by the previous successful page compilation.

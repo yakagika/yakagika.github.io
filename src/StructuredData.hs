@@ -20,8 +20,10 @@ siteRootUrl :: String
 siteRootUrl = "https://yakagika.github.io"
 
 -- | 出力先の route に応じた <script type="application/ld+json">. 対象外の route は Nothing.
-jsonLdScript :: Maybe String -> Maybe String -> Maybe String -> [String] -> FilePath -> Maybe String
-jsonLdScript title description date tags route
+-- 引数は 題名, 説明文, 公開日, 更新日, タグ, 出力先の route.
+jsonLdScript :: Maybe String -> Maybe String -> Maybe String -> Maybe String -> [String] -> FilePath
+             -> Maybe String
+jsonLdScript title description date modified tags route
     | route == "index.html" = Just $ script $ A.object
         [ "@context" .= schema, "@graph" .= [website, person] ]
     | "posts/" `isPrefixOf` route = Just $ script $ page "BlogPosting" "headline"
@@ -40,6 +42,7 @@ jsonLdScript title description date tags route
         ++ optional titleKey title
         ++ optional "description" description
         ++ optional "datePublished" date
+        ++ optional "dateModified" modified
         ++ [ "keywords" .= tags | not (null tags) ]
     optional key = maybe [] (\v -> [AK.fromString key .= v]) . nonEmpty
     nonEmpty v = if v == Just "" then Nothing else v

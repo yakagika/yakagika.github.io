@@ -32,6 +32,7 @@ import           Hakyll
 import qualified Data.Map as M
 import           StructuredData (jsonLdScript, siteRootUrl)
 import           LeadParagraph (leadParagraph)
+import           CommitDates (CommitDates, readCommitDates, modifiedDate)
 import Text.Pandoc.Highlighting
 import Skylighting.Types (Style(..), TokenStyle(..), TokenType(..), defStyle, toColor)
 
@@ -213,9 +214,10 @@ isCJK c = let n = fromEnum c
 main :: IO ()
 main = do
   now <- getPOSIXTime
+  dates <- readCommitDates
   let cssVersion = show (round now :: Integer)
       siteRoot = siteRootUrl
-      versionCtx = constField "cssVersion" cssVersion <> metaDescriptionField <> autoDescriptionField <> metaTitleField <> pageUrlField siteRoot <> jsonLdField
+      versionCtx = constField "cssVersion" cssVersion <> metaDescriptionField <> autoDescriptionField <> metaTitleField <> pageUrlField siteRoot <> jsonLdField dates
   fixtures <- (== Just "1") <$> lookupEnv "BLOG_FIXTURES"
   let siteConfig = config fixtures
   hakyllWith siteConfig $ checkedRoutes siteConfig $ \pathKey -> do
@@ -272,7 +274,7 @@ main = do
                 date       <- getMetadataField underlying "date"
                 open       <- isOpen underlying
 
-                let postCtxWithChapters = postCtx tags <>
+                let postCtxWithChapters = postCtx dates tags <>
                         chapterNavigationContext prev next <>
                         field "previousChapter" (\_ -> maybe (noResult "no prev") (return . toUrl) prev) <>
                         field "nextChapter" (\_ -> maybe (noResult "no next") (return . toUrl) next) <>
@@ -309,7 +311,7 @@ main = do
             let ctx = versionCtx <>
                         constField "title" "Posts" <>
                         constField "description" "yakagika のブログ記事の一覧です. Haskell, 交換代数, AI エージェントを使った研究と教育の運用などを扱います." <>
-                        listField "posts" (postCtx tags) (return blog) <>
+                        listField "posts" (postCtx dates tags) (return blog) <>
                         defaultContext
             makeItem ""
                 >>= loadAndApplyTemplate "templates/posts.html" ctx
@@ -326,7 +328,7 @@ main = do
             let ctx = versionCtx <>
                         constField "title" "Research" <>
                         constField "description" "研究に関する記事の一覧です. 交換代数の Haskell ライブラリ exchangealgebra などを扱います." <>
-                        listField "posts" (postCtx tags) (return research) <>
+                        listField "posts" (postCtx dates tags) (return research) <>
                         defaultContext
             makeItem ""
                 >>= loadAndApplyTemplate "templates/research.html" ctx
@@ -345,7 +347,7 @@ main = do
             let ctx = versionCtx <>
                         constField "title" title <>
                         constField "description" ("タグ「" ++ tag ++ "」が付いた記事の一覧です.") <>
-                        listField "posts" (postCtx tags) (return posts) <>
+                        listField "posts" (postCtx dates tags) (return posts) <>
                         defaultContext
             makeItem ""
                 >>= loadAndApplyTemplate "templates/posts.html" ctx
@@ -378,7 +380,7 @@ main = do
             open       <- isOpen underlying
             let seriesHtml = renderSeriesHtml underlying series
 
-            let postCtxWithChapters = postCtx tags <>
+            let postCtxWithChapters = postCtx dates tags <>
                   chapterNavigationContext prev next <>
                   field "previousChapter" (\_ -> maybe (noResult "no prev") (return . toUrl) prev) <>
                   field "nextChapter" (\_ -> maybe (noResult "no next") (return . toUrl) next) <>
@@ -420,7 +422,7 @@ main = do
             let ctx = versionCtx <>
                         constField "title" title <>
                         constField "description" ("タグ「" ++ tag ++ "」が付いた講義資料の一覧です.") <>
-                        listField "lectures" (postCtx tags) (return lectures) <>
+                        listField "lectures" (postCtx dates tags) (return lectures) <>
                         defaultContext
             makeItem ""
                 >>= loadAndApplyTemplate "templates/lectures.html" ctx
@@ -455,9 +457,9 @@ main = do
             let indexContext =
                     versionCtx <>
                     constField "isHome" "yes" <>
-                    listField "featuredLead" (postCtx tags) (return leadPosts) <>
-                    listField "posts" (postCtx tags) (return restPosts) <>
-                    listField "research" (postCtx tags) (return researchPosts) <>
+                    listField "featuredLead" (postCtx dates tags) (return leadPosts) <>
+                    listField "posts" (postCtx dates tags) (return restPosts) <>
+                    listField "research" (postCtx dates tags) (return researchPosts) <>
                     (if null researchPosts then mempty else constField "hasResearch" "yes") <>
                     field "tags" (\_ -> renderTagCloudChips tags) <>
                     defaultContext
@@ -505,7 +507,7 @@ main = do
             newPages <- sitemapItems siteConfig pathKey outputs
             let allPosts = posts ++ lectures ++ newPages
             let sitemapCtx = constField "root" siteRoot <>
-                             listField "entries" (generatedMtime outputs <> postCtx tags) (return allPosts)
+                             listField "entries" (generatedMtime dates outputs <> postCtx dates tags) (return allPosts)
 
             makeItem ""
                 >>= loadAndApplyTemplate "templates/sitemap.xml" sitemapCtx
@@ -609,9 +611,9 @@ openField name = field name $ \item -> do
     if o then return "" else noResult "closed"
 
 --------------------------------------------------------------------------------
-postCtx :: Tags -> Context String
-postCtx tags = mconcat
-    [ modificationTimeField "mtime" "%Y-%m-%d"
+postCtx :: CommitDates -> Tags -> Context String
+postCtx dates tags = mconcat
+    [ field "mtime" (modifiedDate dates . toFilePath . itemIdentifier)
     , dateField "date" "%Y-%m-%d"
     , tagChipsField "tags" tags
     , postCategoryField "category"
@@ -717,15 +719,16 @@ pageUrlField root = field "pageUrl" $ \item -> do
 
 --------------------------------------------------------------------------------
 -- | front matter を持つページの構造化データ. 組み立ては StructuredData にある.
-jsonLdField :: Context a
-jsonLdField = field "jsonLd" $ \item -> do
+jsonLdField :: CommitDates -> Context a
+jsonLdField dates = field "jsonLd" $ \item -> do
     let ident = itemIdentifier item
     title <- getMetadataField ident "title"
     description <- realDescription <$> getMetadataField ident "description"
     date <- getMetadataField ident "date"
+    modified <- modifiedDate dates (toFilePath ident)
     tags <- getTags ident
     route <- getRoute ident
-    maybe (noResult "jsonLd") pure (route >>= jsonLdScript title description date tags)
+    maybe (noResult "jsonLd") pure (route >>= jsonLdScript title description date (Just modified) tags)
 
 
 --------------------------------------------------------------------------------

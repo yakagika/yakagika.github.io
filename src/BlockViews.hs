@@ -380,7 +380,7 @@ titleAndDescription title description = constField "title" (escapeHtml title)
     <> field "jsonLd" (\item -> do
         route <- getRoute (itemIdentifier item)
         maybe (noResult "jsonLd") pure
-            (route >>= jsonLdScript (Just title) (Just description) Nothing []))
+            (route >>= jsonLdScript (Just title) (Just description) Nothing Nothing []))
 
 value :: String -> (a -> String) -> Context a
 value key select = field key (pure . escapeHtml . select . itemBody)
