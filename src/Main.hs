@@ -211,8 +211,8 @@ main :: IO ()
 main = do
   now <- getPOSIXTime
   let cssVersion = show (round now :: Integer)
-      versionCtx = constField "cssVersion" cssVersion <> metaDescriptionField
       siteRoot = "https://yakagika.github.io"
+      versionCtx = constField "cssVersion" cssVersion <> metaDescriptionField <> metaTitleField <> pageUrlField siteRoot
   fixtures <- (== Just "1") <$> lookupEnv "BLOG_FIXTURES"
   let siteConfig = config fixtures
   hakyllWith siteConfig $ checkedRoutes siteConfig $ \pathKey -> do
@@ -641,6 +641,24 @@ metaDescriptionField :: Context a
 metaDescriptionField = field "metaDescription" $ \item -> do
     description <- getMetadataField (itemIdentifier item) "description"
     maybe (noResult "metaDescription") (pure . escapeHtml) description
+
+
+-- | og:title に入れる題名. description と同じ理由で escape した値を別の key で渡す.
+metaTitleField :: Context a
+metaTitleField = field "metaTitle" $ \item -> do
+    title <- getMetadataField (itemIdentifier item) "title"
+    maybe (noResult "metaTitle") (pure . escapeHtml) title
+
+
+-- | og:url に入れる絶対 URL. 出力先の route から作るので, `url` を持たない生成ページにも出る.
+-- トップは index.html を付けずに / で表す (sitemap と揃える).
+pageUrlField :: String -> Context a
+pageUrlField root = field "pageUrl" $ \item -> do
+    route <- getRoute (itemIdentifier item)
+    case route of
+        Just "index.html" -> pure (root ++ "/")
+        Just path         -> pure (root ++ toUrl path)
+        Nothing           -> noResult "pageUrl"
 
 
 --------------------------------------------------------------------------------
