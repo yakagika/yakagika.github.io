@@ -5,7 +5,7 @@ created: 2026-12-03
 updated: 2026-12-03
 priority: low
 next_actor: user
-next_action: "講義と分野のページで description が無いものに下書きを作り本人に見せる. その後 dateModified と lastmod を git の commit 日に替えるかを本人に問う"
+next_action: "dateModified と sitemap の lastmod を git の commit 日に替えるかを本人に問う"
 ---
 
 # 検索エンジンと LLM に向けたメタ情報の整備
@@ -35,7 +35,7 @@ next_action: "講義と分野のページで description が無いものに下�
 1. OGP と Twitter Card: 2026-12-03 に commit dc24ae80 で完了 (画像はサイト共通の 1 枚)
 2. JSON-LD: 2026-12-03 に commit d3ff594f で完了 (sameAs は本人が指定した 5 件)
 3. llms.txt: 2026-12-03 に commit 3ff4b7da で完了 (旧 dsp のページは入れない)
-4. 講義と分野のページで description が無いもの (2026-12-03 時点で 135 ページ中 75 ページ) に description を足す. 本文の冒頭から下書きを作り, 本人が直す.
+4. description: 2026-12-03 に commit 7e5c5fa3 で完了. 本人の選択で, 手書きは主要な 5 ページだけにし, 他は build のときに本文の最初の段落から作る (約 340 ページ).
 
 本人の作業 (この計画の外): Google Search Console と Bing Webmaster Tools に sitemap を登録する. Hackage, GitHub の README, researchmap からこのサイトへリンクを張る.
 
@@ -60,3 +60,4 @@ next_action: "講義と分野のページで description が無いものに下�
 - 2026-12-03: OGP と Twitter Card を入れた (commit dc24ae80).
 - 2026-12-03: JSON-LD を入れた (commit d3ff594f). dateModified は lastmod の扱いと合わせて未着手.
 - 2026-12-03: llms.txt を入れた (commit 3ff4b7da).
+- 2026-12-03: description の自動抽出を入れ, 仮置きの「資料」を消した (commit 7e5c5fa3).
