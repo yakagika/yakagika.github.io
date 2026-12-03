@@ -1,18 +1,18 @@
 ---
 plan_id: seo-structured-data
-status: proposed
+status: landed
 created: 2026-12-03
 updated: 2026-12-03
 priority: low
 next_actor: user
-next_action: "dateModified と sitemap の lastmod を git の commit 日に替えるかを本人に問う"
+next_action: "なし (完了). 本人の作業として Search Console と Bing Webmaster Tools への sitemap の登録が残る"
 ---
 
 # 検索エンジンと LLM に向けたメタ情報の整備
 
 ## メタ情報
 
-- **状態**: proposed
+- **状態**: landed
 - **作成日**: 2026-12-03
 - **最終更新**: 2026-12-03
 
@@ -45,7 +45,6 @@ next_action: "dateModified と sitemap の lastmod を git の commit 日に替�
 
 ## 未解決事項 / リスク
 
-- sitemap の lastmod はファイルの mtime から作っているため, checkout し直すと全ページが同じ日付になる. git の最終 commit の日付に替えるかは 2 で dateModified を作るときに合わせて決める.
 
 ## 関連ファイル
 
@@ -61,3 +60,4 @@ next_action: "dateModified と sitemap の lastmod を git の commit 日に替�
 - 2026-12-03: JSON-LD を入れた (commit d3ff594f). dateModified は lastmod の扱いと合わせて未着手.
 - 2026-12-03: llms.txt を入れた (commit 3ff4b7da).
 - 2026-12-03: description の自動抽出を入れ, 仮置きの「資料」を消した (commit 7e5c5fa3).
+- 2026-12-03: 更新日を git の最終 commit 日に替え, dateModified を足した (commit a5eb774f). landed.
