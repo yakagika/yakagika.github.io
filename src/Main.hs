@@ -211,7 +211,7 @@ main :: IO ()
 main = do
   now <- getPOSIXTime
   let cssVersion = show (round now :: Integer)
-      versionCtx = constField "cssVersion" cssVersion
+      versionCtx = constField "cssVersion" cssVersion <> metaDescriptionField
       siteRoot = "https://yakagika.github.io"
   fixtures <- (== Just "1") <$> lookupEnv "BLOG_FIXTURES"
   let siteConfig = config fixtures
@@ -447,6 +447,7 @@ main = do
             -- (講義一覧のページ pages/lectures.markdown のカードと揃える).
             let indexContext =
                     versionCtx <>
+                    constField "isHome" "yes" <>
                     listField "featuredLead" (postCtx tags) (return leadPosts) <>
                     listField "posts" (postCtx tags) (return restPosts) <>
                     listField "research" (postCtx tags) (return researchPosts) <>
@@ -503,6 +504,11 @@ main = do
                 >>= loadAndApplyTemplate "templates/sitemap.xml" sitemapCtx
                 >>= relativizeUrls
 
+
+    -- robots.txt: crawler への許可と sitemap の所在.
+    match "robots.txt" $ do
+        route idRoute
+        compile copyFileCompiler
 
     -- google
     match "google444b04943c3fafb4.html" $ do
@@ -624,6 +630,17 @@ renderTagCloudChips = renderTags makeChip concat
         in "<a class=\"tag-cloud-chip tier-" ++ show tier ++ "\" href=\"" ++ url
            ++ "\">" ++ tag ++ "<span class=\"tc-count\">" ++ show count
            ++ "</span></a>"
+
+
+--------------------------------------------------------------------------------
+-- | <meta name="description"> と og:description に入れる説明文.
+-- front matter の description は escape されずに context に入るので, `"` を含むと
+-- 属性値が途中で切れる. ここで escape した値を別の key で渡す.
+-- front matter を持たない生成ページでは値を返さず, template 側の既定に落ちる.
+metaDescriptionField :: Context a
+metaDescriptionField = field "metaDescription" $ \item -> do
+    description <- getMetadataField (itemIdentifier item) "description"
+    maybe (noResult "metaDescription") (pure . escapeHtml) description
 
 
 --------------------------------------------------------------------------------

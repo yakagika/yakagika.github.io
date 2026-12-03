@@ -265,7 +265,7 @@ def check_reference_navigation(site: Path) -> None:
         check(all('<meta http-equiv="refresh"' not in page.source for page in block_pages.values()),
               f"{field}: field listing includes a redirect")
         public = [route for route, page in block_pages.items() if "noindex" not in page.robots]
-        titles = {route: re.search(r"<title>yakagika - (.*?)</title>", page.source)[1]
+        titles = {route: re.search(r"<title>(.*?) \| yakagika</title>", page.source)[1]
                   for route, page in {field: field_index, **block_pages}.items()}
         navigation_titles = titles.copy()
         listed_titles = {
@@ -424,7 +424,7 @@ def check_html(site: Path) -> None:
           "The field index must label the merged page with the first heading")
 
     fitting = pages[FITTING].source
-    check("<title>yakagika - 単回帰の当てはめ</title>" in fitting
+    check("<title>単回帰の当てはめ | yakagika</title>" in fitting
           and '<h1 class="article-title">単回帰の当てはめ</h1>' in fitting,
           "The merged page must keep the block title")
     check(fitting.index("FIXTURE_FITTING_INTRO") < fitting.index('<h1 id="fit">当てはめ</h1>'),
