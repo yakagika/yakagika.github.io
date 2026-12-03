@@ -5,7 +5,7 @@ created: 2026-12-03
 updated: 2026-12-03
 priority: low
 next_actor: user
-next_action: "着手の時期と og:image に使う共通の画像を本人が決める. 決まったら OGP と Twitter Card から実装する"
+next_action: "JSON-LD に着手する. 先に Person の sameAs に並べる外部プロフィールの URL を本人に確かめる"
 ---
 
 # 検索エンジンと LLM に向けたメタ情報の整備
@@ -32,7 +32,7 @@ next_action: "着手の時期と og:image に使う共通の画像を本人が�
 
 ## ロードマップ
 
-1. OGP と Twitter Card (og:image の画像を決めてから)
+1. OGP と Twitter Card: 2026-12-03 に commit dc24ae80 で完了 (画像はサイト共通の 1 枚)
 2. JSON-LD (sameAs の URL を本人に確かめてから)
 3. llms.txt
 4. 講義と分野のページで description が無いもの (2026-12-03 時点で 135 ページ中 75 ページ) に description を足す. 本文の冒頭から下書きを作り, 本人が直す.
@@ -45,7 +45,6 @@ next_action: "着手の時期と og:image に使う共通の画像を本人が�
 
 ## 未解決事項 / リスク
 
-- og:image に使う画像 (本人の判断).
 - sameAs に並べる外部のプロフィールの URL (本人の確認).
 - sitemap の lastmod はファイルの mtime から作っているため, checkout し直すと全ページが同じ日付になる. git の最終 commit の日付に替えるかは 2 で dateModified を作るときに合わせて決める.
 
@@ -59,3 +58,4 @@ next_action: "着手の時期と og:image に使う共通の画像を本人が�
 ## 変更履歴
 
 - 2026-12-03: 作成. 不具合の修正は commit 522df75c で先に入れた.
+- 2026-12-03: OGP と Twitter Card を入れた (commit dc24ae80).
