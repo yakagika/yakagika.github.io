@@ -29,6 +29,7 @@ import           Data.Time.Clock.POSIX (getPOSIXTime)
 import           Hakyll
 
 import qualified Data.Map as M
+import           StructuredData (jsonLdScript, siteRootUrl)
 import Text.Pandoc.Highlighting
 import Skylighting.Types (Style(..), TokenStyle(..), TokenType(..), defStyle, toColor)
 
@@ -211,8 +212,8 @@ main :: IO ()
 main = do
   now <- getPOSIXTime
   let cssVersion = show (round now :: Integer)
-      siteRoot = "https://yakagika.github.io"
-      versionCtx = constField "cssVersion" cssVersion <> metaDescriptionField <> metaTitleField <> pageUrlField siteRoot
+      siteRoot = siteRootUrl
+      versionCtx = constField "cssVersion" cssVersion <> metaDescriptionField <> metaTitleField <> pageUrlField siteRoot <> jsonLdField
   fixtures <- (== Just "1") <$> lookupEnv "BLOG_FIXTURES"
   let siteConfig = config fixtures
   hakyllWith siteConfig $ checkedRoutes siteConfig $ \pathKey -> do
@@ -659,6 +660,19 @@ pageUrlField root = field "pageUrl" $ \item -> do
         Just "index.html" -> pure (root ++ "/")
         Just path         -> pure (root ++ toUrl path)
         Nothing           -> noResult "pageUrl"
+
+
+--------------------------------------------------------------------------------
+-- | front matter を持つページの構造化データ. 組み立ては StructuredData にある.
+jsonLdField :: Context a
+jsonLdField = field "jsonLd" $ \item -> do
+    let ident = itemIdentifier item
+    title <- getMetadataField ident "title"
+    description <- getMetadataField ident "description"
+    date <- getMetadataField ident "date"
+    tags <- getTags ident
+    route <- getRoute ident
+    maybe (noResult "jsonLd") pure (route >>= jsonLdScript title description date tags)
 
 
 --------------------------------------------------------------------------------

@@ -6,6 +6,7 @@ Usage: python3 scripts/test_block_site.py
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -427,6 +428,11 @@ def check_html(site: Path) -> None:
     check("<title>単回帰の当てはめ | yakagika</title>" in fitting
           and '<h1 class="article-title">単回帰の当てはめ</h1>' in fitting,
           "The merged page must keep the block title")
+    structured = re.findall(r'<script type="application/ld\+json">(.*?)</script>', fitting)
+    check(len(structured) == 1
+          and json.loads(structured[0]).get("@type") == "LearningResource"
+          and json.loads(structured[0]).get("name") == "単回帰の当てはめ",
+          "A block page must carry one LearningResource JSON-LD with the block title")
     check(fitting.index("FIXTURE_FITTING_INTRO") < fitting.index('<h1 id="fit">当てはめ</h1>'),
           "The foreword must precede the first heading on the merged page")
     check('class="nav-title">当てはめ</span>' in pages[RESIDUALS].source,

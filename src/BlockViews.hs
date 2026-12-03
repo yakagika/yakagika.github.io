@@ -5,6 +5,7 @@ module BlockViews
     ) where
 
 import BlockModel
+import StructuredData (jsonLdScript)
 import Data.List (find, nub, nubBy)
 import Control.Applicative ((<|>))
 import Data.Maybe (isNothing, listToMaybe)
@@ -375,6 +376,11 @@ kindLabel kind = kind
 titleAndDescription :: String -> String -> Context a
 titleAndDescription title description = constField "title" (escapeHtml title)
     <> optionalValue "description" (const (if null description then Nothing else Just description))
+    -- 構造化データ. このページは題名を front matter に持たないので, ここで渡す.
+    <> field "jsonLd" (\item -> do
+        route <- getRoute (itemIdentifier item)
+        maybe (noResult "jsonLd") pure
+            (route >>= jsonLdScript (Just title) (Just description) Nothing []))
 
 value :: String -> (a -> String) -> Context a
 value key select = field key (pure . escapeHtml . select . itemBody)
