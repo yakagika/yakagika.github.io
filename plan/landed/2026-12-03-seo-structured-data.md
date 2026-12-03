@@ -45,6 +45,7 @@ next_action: "なし (完了). 本人の作業として Search Console と Bing 
 
 ## 未解決事項 / リスク
 
+なし. 本人の作業 (Search Console と Bing Webmaster Tools への sitemap の登録, 外部からのリンク) はロードマップの末尾に記録した.
 
 ## 関連ファイル
 
