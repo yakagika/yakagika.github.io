@@ -2,10 +2,10 @@
 plan_id: ai-teaching-post
 status: in-progress
 created: 2026-12-02
-updated: 2026-12-03
+updated: 2026-12-06
 priority: medium
 next_actor: user
-next_action: "Teams の記事は 2026-12-02 に公開済み. 残りは対話の記事 (凍結中. 本人が後で見ると指示). 本人が再開を指示したら, 節「対話の記事 (別記事)」のロードマップから続ける"
+next_action: "Teams の記事は 2026-12-02 に公開済み. 対話の記事は 2026-12-06 に取りやめ, 一部の論点を ai-research-value-post へ移す. 本人が公開済みの記事に meat proxy を足す案を確認する"
 ---
 
 # ブログ記事: 学生が AI で出してくる成果物の水準と, 教員の指導の変化
@@ -98,7 +98,9 @@ AI をエージェントとハーネスの段階で使っている教員と, チ
 - **Teams の記事との関係**: agent は, Teams の記事に取り込んだ 2 点のうち Claude の指摘に由来する部分に Claude の指摘であることを明記し, 対話の記事へリンクした. 本人が編集でこの明記とリンクを削除し, 削除のままにすると決めた (2026-12-02 AUQ). 2 本の記事は互いにリンクしない. 対話の記事を先に公開する.
 - **確認用の build**: 公開用の checkout の docs/ を変えないよう, 別の worktree (`~/.isolated-checkouts/blog-ai-posts-preview`, branch `preview/ai-posts`, push しない) に 2 本と画像を置いて build し, ローカルの HTTP server (port 8765) で Safari に表示した. 内部リンクとアンカーはすべて解決した. 草稿を直したら `_scratch/` の正本を直して worktree へ写し直す. 確認が済んだら worktree と branch を消す.
 
-ロードマップ (対話の記事):
+- **取りやめ (2026-12-06 本人 AUQ)**: 対話の記事は公開しない. 論点の一部を次の記事 (plan `ai-research-value-post`) へ移す. 移す論点は同 plan の grill-me で本人が選ぶ. 草稿は素材として `_scratch/` に残す. 確認用の worktree は Teams の記事の改訂に使わないなら消す.
+
+ロードマップ (対話の記事. 2026-12-06 に取りやめ):
 
 1. [x] 草稿.
 2. [ ] 本人がレビューし, タイトルを決める.
