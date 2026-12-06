@@ -5,7 +5,7 @@ created: 2026-12-06
 updated: 2026-12-06
 priority: medium
 next_actor: user
-next_action: "構成 (10 節) と出典は確定. 本人が本文を書く. agent は xbrl 側で Data Availability を直した PDF が届いたら blog に写す (依頼済み, 2026-12-06)"
+next_action: "下書きを書いた (_scratch/ai-research-value-post/post.md). 本人が読んで直す. agent は xbrl 側で Data Availability を直した PDF が届いたら blog に写す (依頼済み, 2026-12-06)"
 ---
 
 # ブログ記事: AI の自律研究の実験と, 研究者と教育に残るもの
@@ -235,7 +235,7 @@ XBRL の論文を公開するときの状態 (REPORT.md 6 節の要約): 本人�
 1. [x] 素材の整理と記事の本数の決定 (2026-12-06).
 2. [ ] grill-me で論点を聞き取る.
 3. [ ] 公開先と AI 著者の規程の表 (上の節).
-4. [ ] 本人が本文を書く. agent は表記と出典を整える.
+4. [ ] 本文. agent が下書きを書いた (2026-12-06, 本人の依頼. `_scratch/ai-research-value-post/post.md`, 約 11000 字. 確認用の worktree `~/.isolated-checkouts/blog-ai-posts-preview` の posts/ に写して build し, port 8765 で配信. 取りやめた対話の記事は worktree から外した). 本人が読んで直す. 公開前に出典を照合する (Lemire の引用, Osmani の本文, rentosertib と MASAI の数値, utelecon の文, 出口の講演要旨).
 5. [ ] 別ベンダの reviewer に見てもらい, 公開する (push は本人の承認後).
 
 ## 未解決事項 / リスク
