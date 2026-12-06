@@ -5,7 +5,7 @@ created: 2026-12-06
 updated: 2026-12-06
 priority: medium
 next_actor: user
-next_action: "構成 (10 節) は確定. 出口先生の「未だあらざるものの科学」の出典を確かめて記録し, 本人が本文を書く. agent は論文の Data Availability の修正を xbrl 側へ依頼する"
+next_action: "構成 (10 節) と出典は確定. 本人が本文を書く. agent は xbrl 側で Data Availability を直した PDF が届いたら blog に写す (依頼済み, 2026-12-06)"
 ---
 
 # ブログ記事: AI の自律研究の実験と, 研究者と教育に残るもの
@@ -226,7 +226,7 @@ XBRL の論文を公開するときの状態 (REPORT.md 6 節の要約): 本人�
 
 - [x] 公開先の候補と, 各公開先が AI を著者として認めるかの表 (上). 本人に示す.
 - [x] 公開先 (2026-12-06 本人 AUQ): blog に PDF を置き, 著者は AI のまま. 記事の節 2 から PDF へリンクする. DOI は付かない. blog repo は GitHub で公開されているので PDF も repo に入る.
-- [ ] Data Availability の文を直す. 現在の文 (`LaTeX/sec/abstract.tex` 9 行目): "The software, the list of sampled filings, and the scripts that regenerate every table and figure are available from the authors and will be deposited in a public archive upon publication." 著者が AI で投稿もしないので合わない. 修正は xbrl-rounding-consistency の側で行い, 直した PDF を写す. その repo は orchestrator に未登録で handoff の受け口が無く, 稼働中の session も無い (2026-12-06 確認). 文案と, code も公開するかは本人に問う.
+- [ ] Data Availability の文を直す. 現在の文 (`LaTeX/sec/abstract.tex` 9 行目): "The software, the list of sampled filings, and the scripts that regenerate every table and figure are available from the authors and will be deposited in a public archive upon publication." 著者が AI で投稿もしないので合わない. 修正は xbrl-rounding-consistency の側で行い, 直した PDF を写す. その repo は orchestrator に未登録で handoff の受け口が無く, 稼働中の session も無い (2026-12-06 確認). 本人の決定 (2026-12-06 AUQ): code は非公開と書く. 文案つきの依頼を `state/cross-repo-handoffs/xbrl-rounding-consistency/queue/` に置いた (受け口が無いので直接作成). 直した PDF が届いたら blog に写す.
 - [x] 実データの実例の数値は, このまま掲載する (2026-12-06 本人 AUQ).
 
 ## ロードマップ
