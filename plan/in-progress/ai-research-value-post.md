@@ -5,7 +5,7 @@ created: 2026-12-06
 updated: 2026-12-07
 priority: medium
 next_actor: user
-next_action: "本人が _scratch/ai-research-value-post/post.md を Sublime で直接編集中 (2026-12-07). 終わったら agent が worktree ~/.isolated-checkouts/blog-ai-posts-preview の posts/2026-12-06-ai-research-value.md へ写して build し, python3 -m http.server 8765 --bind 127.0.0.1 -d <worktree>/docs で配信し直す. その後, 出典の照合 (Lemire, Osmani, rentosertib/MASAI, utelecon) と codex の review. PDF は xbrl 側の Data Availability の修正待ち"
+next_action: "本人が _scratch/ai-research-value-post/post.md を直接編集中 (2026-12-07). 終わったら agent がプレビューへ写して build し, 出典を照合して codex の review に出す (手順はロードマップ 4)"
 ---
 
 # ブログ記事: AI の自律研究の実験と, 研究者と教育に残るもの
@@ -200,6 +200,24 @@ next_action: "本人が _scratch/ai-research-value-post/post.md を Sublime で�
 
 - iwashi86 の post が紹介する元のエントリは Daniel Lemire "Writing a paper is no longer a signal" (https://lemire.me/blog/2026/11/30/writing-a-paper-is-no-longer-a-signal/, 2026-11-30). 要旨: 編集を務める老舗誌への週間投稿数が春以降に急増し, グラフのピークは 112. 以前は生産的な教授でも質の高い原稿は年 5 本程度. 筆者は今 AI エージェントで 2 日に 1 本以上書ける. 論文執筆は高い能力の signal でなくなった. 研究者は現実の問題を解くことに集中すべき. 「ガンの話」は締めの 1 文 "There may not be much of a signal left to writing a paper on cancer, but curing cancer remains a challenge." で, 具体的な事例ではなく, 論文を書くこととがんを治すことの対比. 引用は要約経由の取得なので, 記事に使う前に原文と照合する. 誌名と「夏以降」は本文で未確認.
 
+### 手渡しで届いた論点の候補 (2026-12-07. 採否は本人が下書きを直すときに決める)
+
+本人が `_scratch/ai-research-value-post/post.md` を編集中なので, 下書きには入れず候補として記録する.
+
+1. **業績のための研究とやりたい研究を区別する** (追記のタスク). 本人のメモ「業績のための研究とやりたい研究. 前者の価値がなくなったので後者のみやる」. 本人「区別する必要がある. 前者が成り立たなくなったことを追記する」. Lemire の「論文執筆は signal でなくなった」の段落の後に置くのが自然. 出典: assistant の chain assistant-2026-12-07T12-13-22-503601.
+2. **課題は社会の非合理性そのもの**. 本人「研究の価値に関してやりたいことの前提に入れる検討」. ai-xrisk-critique にも同じ内容が送られている. 出典: 同上.
+3. **LLM で論文を量産するのが合理的になり, 倫理的な歯止めが不利になる**. 本人のメモ (2026-12-06)「ややこしいのが現状 LLM 量産で投げまくるのが合理的であり倫理的な歯止めが不利になる可能性が高いこと」. 1 と同じ節 (論文が signal でなくなった) に関わる. 出典: chain assistant-2026-12-07T12-21-57-923616.
+4. **節「研究者の価値が残るかもしれない問題」と論文の問いの食い違い**. ai-xrisk-critique で 2026-12-07 に論文の中心が「目的の出どころ」(個々の利用者の代理として動く AI の間で, 調停や社会の目的は相互作用から生じるのか) に決まった. 下書きの「AI を含む多数の主体の系の問題なので, AI 単独で解けるタイプの問題でもない」には「人間も系の一部である」という反論がそのまま当たる. 直すなら 1-2 文 (例: 「研究者の価値が残る」を「誰が目的を決めるのかという問いが残る」に寄せる). 直すかどうかは本人が決める (2026-12-07 本人). 出典: chain ai-xrisk-critique-2026-12-07T12-58-36-412233, ai-xrisk-critique の notes/llm-era-research-discipline.md 節 21.
+
+### AI が論文を書く事例 (2026-12-07 手渡し. 使う前に原文を照合する)
+
+| 事例 | URL | ai-xrisk-critique での本文確認 (2026-12-07) |
+|---|---|---|
+| Claude Opus 4.6 で初稿を書いた論文の British Journal of Dermatology 掲載 (bibkey willner2026verifying) | https://academic.oup.com/bjd/article/195/6/910/8846247, 紹介 https://x.com/mushtaqbilalphd/status/2129187300701847741 | 本文は未取得. 開示の文 (ほぼ全文を Claude Opus 4.6 が生成) は出版社のページの断片でしか確かめていない |
+| Project APE (Autonomous Policy Evaluation) (bibkey lab2026evaluating) | 紹介 https://x.com/hiwind_kamakura/status/2129450169011974334 | 著者の結論は "autonomous policy evaluations remained unreliable" (research note, PDF p.1). 「生成より検証が最大のボトルネック」という言い方は本文に無い. 紹介の post の言い方を出典の主張として書かない |
+| The Economist "AI is swallowing maths. Is economics next?" | 紹介 https://x.com/yohei_econ/status/2129208785424269468 | 未確認 |
+| NBER の working paper で AI の支援を開示した割合 (bibkey fourie2026research, arXiv 2608.08437) | — | 「4 本に 1 本」は本文で支えられない. 表では NBER の著者による開示の割合は 2026 年 7-10 月に 18.09% |
+
 ## 素材
 
 | 素材 | 出所 (手渡し) | 状態 |
@@ -239,8 +257,9 @@ XBRL の論文を公開するときの状態 (REPORT.md 6 節の要約): 本人�
 1. [x] 素材の整理と記事の本数の決定 (2026-12-06).
 2. [ ] grill-me で論点を聞き取る.
 3. [ ] 公開先と AI 著者の規程の表 (上の節).
-4. [ ] 本文. agent が下書きを書いた (2026-12-06, 本人の依頼. `_scratch/ai-research-value-post/post.md`, 約 11000 字. 確認用の worktree `~/.isolated-checkouts/blog-ai-posts-preview` の posts/ に写して build し, port 8765 で配信. 取りやめた対話の記事は worktree から外した). 本人が読んで直す. 公開前に出典を照合する (Lemire の引用, Osmani の本文, rentosertib と MASAI の数値, utelecon の文, 出口の講演要旨).
-5. [ ] 別ベンダの reviewer に見てもらい, 公開する (push は本人の承認後).
+4. [ ] 本文. agent が下書きを書いた (2026-12-06, 本人の依頼. `_scratch/ai-research-value-post/post.md`, 約 11000 字. 確認用の worktree `~/.isolated-checkouts/blog-ai-posts-preview` の posts/ に写して build し, port 8765 で配信. 取りやめた対話の記事は worktree から外した). 本人が読んで直す (2026-12-07 から Sublime で直接編集中). 編集が終わったら agent が worktree の posts/2026-12-06-ai-research-value.md へ写して build し, `python3 -m http.server 8765 --bind 127.0.0.1 -d <worktree>/docs` で配信し直す. 手渡しで届いた論点の候補 (上の節) を入れるかは本人がこの段で決める. 公開前に出典を照合する (Lemire の引用, Osmani の本文, rentosertib と MASAI の数値, utelecon の文, 出口の講演要旨).
+5. [ ] PDF の公開は xbrl 側の Data Availability の修正を待つ.
+6. [ ] 別ベンダの reviewer に見てもらい, 公開する (push は本人の承認後).
 
 ## 未解決事項 / リスク
 
@@ -256,3 +275,4 @@ XBRL の論文を公開するときの状態 (REPORT.md 6 節の要約): 本人�
 ## 変更履歴
 
 - 2026-12-06: 作成 (手渡し 9 件の整理と本人の決定)
+- 2026-12-07: 手渡し 3 件 (assistant 2 件, ai-xrisk-critique 1 件) の論点の候補と事例を記録した. 下書きには入れていない
