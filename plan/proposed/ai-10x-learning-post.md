@@ -2,10 +2,10 @@
 plan_id: ai-10x-learning-post
 status: proposed
 created: 2026-12-06
-updated: 2026-12-06
+updated: 2026-12-07
 priority: medium
 next_actor: user
-next_action: "記事 ai-research-value-post の構成が決まった後に, grill-me で論点を聞き取り, 構成案と下書きを作る"
+next_action: "本人が 10x 学習法を自分で試してから書く (2026-12-07 本人). 試した結果が出たら grill-me で論点を聞き取る"
 ---
 
 # ブログ記事: 学生が AI に追いつくために 10x 学習法を試せるか
@@ -59,3 +59,4 @@ AI を前提に学習方法を作り替える「10x 学習法」(2026-12-03〜04
 ## 変更履歴
 
 - 2026-12-06: 作成
+- 2026-12-07: 本人「試しますがまだ私が出来ていないので,試してから記事は書きます.」(10x ゼミの grill-me で). 10x ゼミでも学習法を試す (plan seminar-10x)
