@@ -152,6 +152,60 @@ papers は 12 件のうち 11 件を記録した (2026-11-23). leamer1983let は
 | hendry2014empirical | 手元に無い | 大学図書館の MIT Press (doi 10.7551/mitpress/9780262028356.001.0001), 購入 |
 | leamer1983let | 個人のサイトの写し (本人の裁定で取り込まない) | 大学図書館の JSTOR (American Economic Review 73(1): 31-43, 1983) |
 
+## papers から届いた書籍と参考資料の対応表 (2026-12-07 下書き)
+
+papers の handoff 2 件 (2026-11-28 の 9 冊, 2026-12-04 のサルツブルグ) への回答. Sonnet subagent が note と全文の見出しから作った下書きで, 採否はブロックを書くときに決める. 引く前に lit-verify で本文を確かめ, papers で note の `projects:` に blog-lectures を付けてもらう (8 冊は未付与).
+
+
+調べ方と確度の注記.
+- note の TL;DR と目次, 全文 md の見出しと `capture` 番号, 柱, `_meta.json` の Kindle 頁を根拠にした. 全文は通読していない. 書籍の主張は note か全文で見えた範囲だけを書き, 見ていない内容は「未確認」と書く.
+- 頁の出し方が書籍で違う.
+  - 固定レイアウトの 4 冊 (shimodaira, ishiguro, iba, kakuaki) は目次の頁と capture を突き合わせて推定した (差の定数は後述). 紙面の頁として使う前に頁画像で確かめる.
+  - reflowable の 4 冊 (cunningham, pearl, mcgrayne, friendly) は Kindle の頁 (Page N of M, 以下 K頁) で, 紙の本の頁とは別. 引用に使うには papers で紙面の頁を確定する必要がある.
+  - salsburg は PDF 由来で, 印刷頁 = capture + 1 (capture 0175 の柱が 176 であることを確かめた). 章の頁は目次から.
+  - iwanami は記事ごとの頁を確定できなかった (柱の抽出が不安定). capture 番号だけ示す.
+- 全書とも verification は identity 止まり. 本文の引用に使うときは lit-verify の手順が要る. 全文 md と図は blog repo へ複写しない (私的利用).
+- 頁の差の定数. shimodaira: 頁 = capture - 9 (第 II 部の目次 p.79 の節が capture 0088, 補論 p.199 が capture 0208 と一致). iba: 頁 = capture - 6 (第 I 部 p.3 が capture 0009, 付録 B p.173 が 0179). kakuaki: 頁 ≈ capture - 13 (Jupyter p.8 が 0021, 2.5 節 p.31 が 0044. 前後 1 頁の誤差がありうる). ishiguro は頁の定数を確かめていない.
+
+### 1. 対応表
+
+| bibkey | 書誌 1 行 | 引ける分野/ブロック (file path) | 該当する書籍の章・節 | 使い方 | 注意 |
+|---|---|---|---|---|---|
+| shimodaira2004model | 下平英寿・伊藤秀一・久保川達也・竹内啓『モデル選択 - 予測・検定・推定の交差点』岩波書店 (統計科学のフロンティア 3), 2004 (底本は 2008 第 4 刷) | `fields/regression/reg-selection.md` (節 information-criteria. 現在は konishi2004 を引用) / `fields/regression/reg-selection-more.md` (交差検証, 選んだ後の推論) / `fields/bayes/bayes-results.md` (縮小推定の記述, 固定効果とランダム効果の比較) / `fields/inference/inf-point.md` (最尤法) / `fields/inference/inf-testing.md` (尤度比検定) | 第 I 部 (下平) §1.3 最尤法 p.10 頃, §1.7 尤度比検定 p.20 頃, §1.8 AIC p.23 頃, §2.7 TIC p.41 頃, §2.8 クロスバリデーション p.44 頃 (全文に「クロスバリデーションは TIC に等価」の記述を確認), §2.11 BIC p.51 頃, §3.2 ブートストラップ p.58 頃, §3.3 AIC の差の有意性検定 p.62 頃. 第 III 部 (久保川) p.139 以降: スタインのパラドクスと縮小推定 (James-Stein, 経験ベイズ, 小地域推定 §5.2 p.188 頃). 補論 (竹内) p.199 「分布の検定とモデルの選択」 | AIC の導出と KL 情報量の根拠 (reg-selection の AIC の記述の裏付けを konishi2004 に足す). 縮小推定の発展の案内 (bayes-results). 選択後の推論の入口として §3.3 を挙げる (本文の主張は未確認なので「発展」に留める). 歴史の挿話には向かない | 数式の OCR が崩れている. 引用は頁画像と照合. 2004 年刊で LASSO など後の手法は無い (note の目次に見えない). 第 II 部 MDL (p.77 以降) はどのブロックにも当たらない. 頁は推定値 |
+| ishiguro2004bayes | 石黒真木夫・松本隆・乾敏郎・田邉國士『階層ベイズモデルとその周辺 - 時系列・画像・認知への応用』岩波書店 (統計科学のフロンティア 4), 2004 (序論は伊庭幸人) | `fields/bayes/bayes-modeling.md` (階層モデル, 超事前分布, ランダム効果) / `fields/bayes/bayes-results.md` (固定効果とランダム効果の比較) / `fields/bayes/bayes-intro.md` (尤度, 最尤推定) | 序論 (伊庭) capture 0003-0008: 階層ベイズ・経験ベイズの考え方 (capture 0008 に「滑らかな曲線でつなぐ」例). 第 I 部 (石黒) §3.1 ABIC capture 0035-0038 (ABIC の定義式と, 北川が AIC と呼ぶ注意が capture 0036 にある), §2.3 季節調整 capture 0031-0034. 第 II 部 ニューラルネットの階層ベイズ, 第 III 部 マルコフ確率場, 補論 (田邉) 経験ベイズ | 発展の案内 (ハイパーパラメータを周辺尤度で決める経験ベイズの見方). 本文の根拠には使わない. 序論の「ベイズ統計の解釈の違い」は未確認 | 頁は未確認 (capture 番号のみ). 数式の OCR 崩れ. 第 I 部の ABIC は ABIC を「AIC」と呼ぶ文献との読み比べに注意 (本書の注記). 季節調整は時系列の分野ができてから |
+| iba2018bayes | 伊庭幸人 編『ベイズモデリングの世界』岩波書店, 2018 (第 II 部は伊庭の書き下ろし「階層ベイズ講義」) | `fields/bayes/bayes-modeling.md` (節 modeling-individual-variation, ランダム切片, 超事前分布) / `fields/bayes/bayes-results.md` (縮小推定, 固定効果とランダム効果) / `fields/survey/missing-multiple.md` (欠測のベイズ的扱い. 目次の題だけ確認) / `fields/deep-learning/nlp-embedding-more.md` (トピックモデルの発展案内. 持橋の章の題だけ確認) | 第 I 部 p.3 「平均値から個性へ」(伊庭), p.23 「階層モデルで個性をとらえる」(久保), p.39 個人差・地域差 (丹後), p.55 状態空間モデル (樋口), p.69 自然言語処理 (持橋). 第 II 部 講義 0 p.111 ベイズ・階層ベイズ・経験ベイズ, 講義 1 p.118 階層ベイズの 2 つの顔 (capture 0139 に「講義 1 のまとめ」), 講義 2 p.136, 講義 3 p.150 外れ値・クラスター分け・欠測, 付録 B スタイン推定量の証明 p.173 前後 | bayes-modeling の「個体差のモデリング」の根拠 (固定効果と階層の違い) と, 発展の案内. 久保 p.23-36 は reg-glm が引く kubo2012mcmc と同じ著者の短い解説として並べられる | 頁は capture - 6 の推定. 数式の OCR 崩れ. R/Stan のコードは無い (未確認. 本は読み物の構成). 状態空間 (p.55) は時系列の分野待ち |
+| kakuaki2021bayes | かくあき『Pythonで動かして学ぶ! あたらしいベイズ統計の教科書』翔泳社, 2021 | `fields/bayes/bayes-intro.md` (ベイズの定理, MCMC) / `fields/bayes/bayes-results.md` (MCMC の診断) / `fields/bayes/bayes-modeling.md` と `fields/bayes/bayes-pymc.md` (線形回帰, GLM) | 第 4 章 4.1 ベイズの定理 p.52 頃, 4.2 ベイズ推定 p.57 頃. 第 7 章 7.1 メトロポリスアルゴリズム p.132 頃 (診断情報を含む). 第 8 章 8.2 ロバスト線形回帰 p.175 頃. 第 9 章 9.2 ロジスティック回帰 p.202 頃 (ポアソン回帰も同章) | 「さらに学ぶための文献」(入門書として推薦). 本文の根拠にはしない (式や理論の記述は未確認) | PyMC3 版 (全文に `import pymc3 as pm`, 3.11.2 の記載). 現行の bayes-pymc は PyMC 5 系なので, コードも API 名も写せず対応づけもしない. コードは著作物なので複写しない. 頁は推定 |
+| cunningham2021causal | Scott Cunningham 著, 加藤真大ほか訳『因果推論入門 - ミックステープ』技術評論社, 2023 (原著 Yale UP 2021) | `fields/causal/causal-intro.md` (全体. 作成中の各節に章が 1 対 1 で当たる) / `fields/regression/reg-causal.md` (潜在アウトカム, 無作為割り付け) / `fields/regression/reg-selection.md` (節「パネルデータで同じ個体を比べる」) / `fields/regression/reg-ols.md` (OLS) / `fields/probability/prob-basics.md` (条件付き確率, モンティ・ホール) | 第 3 章 DAG K頁 145-170 (causal-intro「因果グラフ」). 第 4 章 潜在アウトカム K頁 174-246 (4.1 物理的ランダム化 K頁 177). 第 5 章 マッチングと層別化 K頁 246-336 (「観察データでの調整」). 第 6 章 RDD K頁 336-435, 第 7 章 操作変数 K頁 435-534 (「自然実験」). 第 8 章 パネルデータ K頁 534-561 (8.2 推定にプールド OLS と固定効果. ランダム効果は K頁 559 の脚注で詳述しないと断っている). 第 9 章 差の差 K頁 561-699. 第 10 章 合成コントロール K頁 699-730. 第 2 章 2.2 条件付き確率 K頁 47, 2.6 Monty Hall K頁 56, 2.13 OLS K頁 74, 2.25 回帰解剖定理 K頁 105 | causal-intro の各節の根拠 (本文の第一の文献. 現在の causal-intro は文献が無い). reg-selection のパネルの節の根拠 (固定効果は第 8 章) | K頁と紙の頁は別. GMM は全文に出ない (検索 0 件). ダイナミックパネルも無い. ランダム効果の説明は脚注 1 か所. 邦訳版は R と Python のコード (Stata 省略). 数式とコードは頁画像と照合 |
+| pearl2018why | Judea Pearl & Dana Mackenzie『因果推論の科学』文藝春秋, 2022 (原著 The Book of Why, 2018). 訳者は note に無いので bib で確認 | `fields/causal/causal-intro.md` (発展の案内) / `fields/regression/reg-causal.md` (因果のはしご, 介入と観察) / `fields/descriptive/num-correlation.md` (相関と因果, シンプソンのパラドックス) | 第 1 章 因果のはしご. 第 2 章 ライトの革命 K頁 97 (統計学が因果を避けてきた歴史, ゴルトンとピアソン). 第 5 章 喫煙論争. 第 6 章 パラドックス (シンプソンは K頁 130 に言及). 第 7 章 介入 K頁 398 (バックドア, フロントドア, 操作変数, do 計算). 第 8 章 反事実 K頁 473. 第 9 章 媒介 | 発展の案内 (一般向けの読み物). 歴史の挿話 (第 2 章, 第 5 章の喫煙論争. 本文の確認は未了) | 一般向けで, 数式の定義は引けない. 形式的な定義は hernan2020causal か cunningham に当てる. DAG 中心の立場の本 (note の要旨). 他の流儀との差の記述は本文を読んで確かめる |
+| mcgrayne2011theory | Sharon Bertsch McGrayne『異端の統計学 ベイズ』草思社文庫, 2018 (原著 2011). 訳者は note に無いので bib で確認 | `fields/bayes/bayes-intro.md` (節 ベイズの定理, ベイズ確率, ベイズ統計学の性質, MCMC) / `fields/probability/prob-basics.md` (ラプラスの古典的定義. 歴史の候補) / `fields/inference/inf-testing.md` (頻度主義の批判の歴史. 補助) | 第 1 章 ベイズの発見 K頁 19-37. 第 2 章 ラプラス K頁 37-74 (K頁 49 に条件付き確率の式). 第 3 章 ベイズ批判 K頁 74-121 (一八二七-一九三〇年代). 第 8 章 肺がんの原因 K頁 206. 第 16 章 MCMC のブレークスルー K頁 386-424. 第 17 章 K頁 424- | 歴史の挿話 (bayes-intro と prob-basics に短く). 数式の根拠にはならない | K頁と紙の頁は別. 一般向けで事実の細部は巻末の原注で確かめる. 叙述の立場 (ベイズ派の側から書いているか) は未確認. 第 12 章以降の応用事例 (フェデラリスト・ペーパーズなど) は当たるブロックが無い |
+| friendly2021history | Michael Friendly & Howard Wainer『データ視覚化の人類史』青土社, 2021 (原著 Harvard UP 2021) | `fields/descriptive/vis-basic.md` (棒, 円, 折れ線. プレイフェア) / `fields/descriptive/vis-relation.md` (散布図) / `fields/descriptive/vis-design.md` (グラフのデザイン) / `fields/descriptive/vis-reading.md` (軸と誇張) / `fields/descriptive/vis-more.md` (多変数の図) | 第 3 章 データの誕生 K頁 93-128. 第 4 章 ファーとスノウのコレラ K頁 128-175. 第 5 章 プレイフェア K頁 175-218. 第 6 章 散布図の起源と発展 K頁 218-276 (ハーシェル, ゴルトン. K頁 33 の章紹介で確認). 第 7 章 黄金時代 K頁 276- (ミナール, ナイチンゲールは note の要旨). 第 8 章 フラットランドを逃れて (多次元の表示) | 歴史の挿話 (各 vis-* の導入に 1-2 文. 例 vis-relation の散布図の由来). 第 4 章のコレラの地図は causal-intro の導入の候補 | 図版 115 枚は複写しない. 図の説明は自分の言葉で. 誇張の影響 (vis-reading) に直接当たる章は未確認 |
+| iwanami2015datascience | 岩波データサイエンス刊行委員会 編『IWANAMI DATA SCIENCE』Vol.1-6, 岩波書店, 2015-2017 | Vol.1: `fields/bayes/bayes-pymc.md`, `fields/bayes/bayes-modeling.md` (階層ベイズ) / Vol.2: `fields/deep-learning/nlp-embedding.md` (word2vec), `fields/deep-learning/nlp-embedding-more.md` (トピックモデル) / Vol.3: `fields/causal/causal-intro.md` / Vol.5: `fields/regression/reg-selection.md` (モデル選択) | Vol.1 capture 0001-0147: ベイズ超速習 (伊庭, 0008 頃), 階層ベイズ最初の一歩 JAGS (久保, 0021 頃), PyMC (渡辺), MCMC ソフトの比較 (松浦, 0097 頃). Vol.2 capture 0148-0301: Python で word2vec (中谷, 0150 頃), トピックモデル (持橋, 0241 頃). Vol.3 capture 0302-0463: 因果推論ことはじめ (立森, 0309 頃), はじめてのバックドア基準 (林・黒木, 0330 頃), 準実験のデザイン (津川, 0351 頃), 差の差法で検証する「保育所整備」の効果 (山口, 0414 頃. 都道府県固定効果と時間効果の記述が 0423-0424). Vol.5 capture 0626-0771: モデル選択超速習 (伊庭, 0628 頃) | 発展の案内. 記事単位の entry を papers へ依頼したうえで引く (note の注記). 差の差法 (山口) は causal-intro の「自然実験」の日本語の例として使える | 頁は未確認. 記事単位の entry が無いと引けない. 2015-2017 年刊で Stan, PyMC のバージョンは古い. Vol.4 地理空間, Vol.6 時系列は当たるブロックが無い |
+| salsburg2010toukeigaku | D. サルツブルグ著, 竹内惠行・熊谷悦生訳『統計学を拓いた異才たち』日経ビジネス人文庫, 2010 (原著 The Lady Tasting Tea, 2001) | `fields/inference/inf-testing.md` (仮説検定の論理) / `fields/inference/inf-interval.md` (区間推定) / `fields/probability/prob-sampling.md` (t 分布) / `fields/probability/prob-discrete.md` (ポアソン分布) / `fields/probability/prob-clt.md` (中心極限定理, ガウス分布) / `fields/probability/prob-basics.md` (公理化) / `fields/bayes/bayes-intro.md` (ベイズ派) / `fields/regression/reg-causal.md` (無作為割り付け) | 第 1 章 紅茶の違いのわかる婦人 p.21 (inf-testing の導入に既に紅茶の例がある). 第 2 章 ピアソンの歪んだ分布 p.32. 第 3 章 ゴセット p.54-65 (t 分布は capture 0055-0062 に出る. ポアソン分布への言及は p.56, プロシアの軍の馬に蹴られた兵は p.57). 第 4-5 章 フィッシャーの実験計画 p.66-92. 第 9 章 ベル型曲線 p.131- (中心極限定理は p.131-132 に出る). 第 11 章 仮説検定 p.167-181 (p.176 にフィッシャーがネイマンの有意水準と検出力の扱いを批判する引用). 第 12 章 信頼区間 p.182-191 (信頼区間は p.186-190 に出る). 第 13 章 ベイズの異説 p.192-206. 第 14 章 コルモゴロフ p.207-226 | 歴史の挿話 (確率と推測統計の「歴史」の節の第一の文献. 本人の方針). 本文の根拠ではなく挿話. 引用は [@salsburg2010toukeigaku, p. N] の形 | 一般向けの人物史で, 技術的な定義や導出は引けない. 全文の本文照合は papers 側の作業待ち (verification は identity). 章の主張は note の Key claims 4 件以外は未確認. p.57 の軍馬の記述が何の例かは文脈未確認 |
+
+### 2. どのブロックにも合わない書籍と部分, まだ分野が無い部分
+
+#### 2-1. 書籍ごとに合わない部分
+
+- shimodaira2004model: 第 II 部 (伊藤) MDL と情報源符号化 (p.77-138) は現在の分野に当たらない. 分野ができるなら情報理論か機械学習の発展.
+- ishiguro2004bayes: 第 II 部 (ニューラルネット), 第 III 部 (視覚計算とマルコフ確率場) は deep-learning の img-* と主題が違い, 当たるブロックが無い.
+- mcgrayne2011theory: 第 4-5 章 (戦争中の暗号解読), 第 9 章 (冷戦のリスク), 第 14-15 章 (原発事故, 水爆と潜水艦) は応用の逸話で, 当たるブロックが無い.
+- 書籍全体が当たらないものは無い (10 冊とも少なくとも 1 ブロックに当たる).
+
+#### 2-2. 分野ができたら引ける書籍
+
+| 分野 (未作成) | 引ける書籍と箇所 |
+|---|---|
+| 時系列解析 (状態空間, 季節調整) | iwanami Vol.6 (状態空間モデル 北川, dlm と KFAS 伊東, VAR 川崎. capture 0689 以降). iba2018bayes p.55 (樋口の状態空間). ishiguro2004bayes §2.3 季節調整と第 II 部の非線形時系列 |
+| 検定 (推測統計の拡張. 分散分析, 検出力など) | salsburg 第 11 章 (仮説検定), 第 12 章. shimodaira 補論 (竹内) p.199 と第 I 部 §1.7. 推測統計の分野は既にあるので, 検定の拡張の第二段階で足りる |
+| 因果推論 (causal-intro の作成) | cunningham 第 3-10 章, pearl 第 7-9 章, iwanami Vol.3. 分野 causal は既にあり, 本文が未作成. causal-intro を書くときの第一の文献は cunningham |
+| パネルデータ分析 (新設案) | cunningham 第 8 章 K頁 534-561 (プールド OLS, 固定効果, ランダム効果は脚注 K頁 559 で言及のみ) と第 9 章 差の差 K頁 561-699. iwanami Vol.3 の差の差 (山口. 都道府県固定効果) と, Vol.3 の CM 接触の記事 (capture 0393 にパネルデータの記述) |
+| GMM (新設案) | 10 冊の全文に「GMM」「一般化モーメント」「一般化積率」の語は 0 件 (cunningham, shimodaira, iwanami, pearl, salsburg で検索. 他の 5 冊は note の目次に無い). 動的パネルの修正モーメント法も 10 冊に無い. 別の文献の取り込みが要る |
+
+### 3. 引用の経路の整理 (下書きの付記)
+
+- bib に既にあるキー 25 件に, この 10 冊は含まれない (bib/lectures.bib を確認). 引用に使うなら note の `projects:` に `blog-lectures` が付いているか各 note で確認する必要がある (salsburg と friendly は付与済みと依頼文にある. 他の 8 冊は note の `projects: []` を確認した). 付与は papers 側の作業.
+- 優先度の目安 (本文の根拠になる度合い). 高: cunningham (causal-intro の骨格), salsburg (確率と推測統計の歴史), shimodaira (reg-selection の AIC の補強). 中: iba2018bayes, kakuaki (推薦文献として), friendly (vis の歴史), iwanami (記事単位の entry 後). 低: ishiguro, mcgrayne, pearl (発展の案内か挿話).
+
 ## 依存
 
 - 論文 DB への取り込みと検証の水準の記録は papers repo で行う (cross-repo handoff. 灰色文献でない論文と本は, 本文の PDF の入手が前提).
@@ -186,3 +240,4 @@ papers は 12 件のうち 11 件を記録した (2026-11-23). leamer1983let は
 
 - 2026-11-20: 起票. 同日に未解決事項 1〜4 を本人が裁定し, 佐和『回帰分析』を候補に追加, 統計学の講義への反映を記録. slds 第11章は注記だけ足すと裁定. 同日 Phase 0 を land し, 文献表を 2 つに分ける案を「読書案内の節 + 文献表 1 つ」に変えた.
 - 2026-11-20: 本人の指示で第5章を公開した (38be243). 生成器を作り直して生成し, 和文の名の後ろに点が付かないこと, 文献表 20 件, 引用の検査の失敗 0 件, リンクの検査の問題 0 件を確かめた. 本人の確認は Todoist に回した.
+- 2026-12-07: papers から届いた書籍 10 冊と参考資料の対応表 (下書き) を足した
