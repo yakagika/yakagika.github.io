@@ -215,8 +215,8 @@ next_action: "本人が _scratch/ai-research-value-post/post.md を直接編集�
 
 | 事例 | URL | ai-xrisk-critique での本文確認 (2026-12-07) |
 |---|---|---|
-| Claude Opus 4.6 で初稿を書いた論文の British Journal of Dermatology 掲載 (bibkey willner2026verifying) | https://academic.oup.com/bjd/article/195/6/910/8846247, 紹介 https://x.com/mushtaqbilalphd/status/2129187300701847741 | 本文は未取得. 開示の文 (ほぼ全文を Claude Opus 4.6 が生成) は出版社のページの断片でしか確かめていない |
-| Project APE (Autonomous Policy Evaluation) (bibkey lab2026evaluating) | 紹介 https://x.com/hiwind_kamakura/status/2129450169011974334 | 著者の結論は "autonomous policy evaluations remained unreliable" (research note, PDF p.1). 「生成より検証が最大のボトルネック」という言い方は本文に無い. 紹介の post の言い方を出典の主張として書かない |
+| Claude Opus 4.6 がほぼ全文を書いた総説の British Journal of Dermatology 掲載. Green (Contexis), Sampson, Finlay (Cardiff University) "Scalp–ear–nipple syndrome: a clinical and pathogenetic review using novel artificial intelligence methodology", BJD 195(6), 910-919, 2026-09-30 公開, DOI 10.1093/bjd/ljag260. 論文 DB には未収載 | https://academic.oup.com/bjd/article/195/6/910/8846247, 紹介 https://x.com/mushtaqbilalphd/status/2129187300701847741 | 2026-12-07 に blog の session が出版社のページで確認: 開示の節に "authored nearly entirely by Anthropic's Claude Opus 4.6 model (accessed April 2026)". 人が書いた語は投稿時 2958 語中 91 語 (3%), 改訂後 2999 語中 145 語 (5%). 著者が一次資料と照合し全責任を負うと明記. 新しいデータは無い総説で, 出版できるかを検証する対照実験ではない (著者は論文自体を "working example" と呼ぶ). 補足資料 S1-S5 は未読 |
+| Project APE (Autonomous Policy Evaluation) (University of Zurich の Social Catalyst Lab. bibkey は 1,000 本の検証の research note が lab2026evaluating, verifier の benchmark の working paper が willner2026verifying) | 紹介 https://x.com/hiwind_kamakura/status/2129450169011974334 | 著者の結論は "autonomous policy evaluations remained unreliable" (research note, PDF p.1). 「生成より検証が最大のボトルネック」という言い方は本文に無い. 紹介の post の言い方を出典の主張として書かない |
 | The Economist "AI is swallowing maths. Is economics next?" | 紹介 https://x.com/yohei_econ/status/2129208785424269468 | 未確認 |
 | NBER の working paper で AI の支援を開示した割合 (bibkey fourie2026research, arXiv 2608.08437) | — | 「4 本に 1 本」は本文で支えられない. 表では NBER の著者による開示の割合は 2026 年 7-10 月に 18.09% |
 
@@ -279,3 +279,4 @@ XBRL の論文を公開するときの状態 (REPORT.md 6 節の要約): 本人�
 - 2026-12-06: 作成 (手渡し 9 件の整理と本人の決定)
 - 2026-12-07: 手渡し 3 件 (assistant 2 件, ai-xrisk-critique 1 件) の論点の候補と事例を記録した. 下書きには入れていない
 - 2026-12-07: 手渡しの論点 1, 3, 4 を下書きに入れた (本人 AUQ). 2 は入れない
+- 2026-12-07: 事例の表の BJD の行を出版社のページで確かめた内容に直した. bibkey willner2026verifying は BJD でなく Project APE の論文なので, APE の行へ移した (原因: 手渡しの文が 3 件の bibkey を事例との対応を書かずに並べていた)
