@@ -2,10 +2,10 @@
 plan_id: ai-research-value-post
 status: in-progress
 created: 2026-12-06
-updated: 2026-12-06
+updated: 2026-12-07
 priority: medium
 next_actor: user
-next_action: "下書きを書いた (_scratch/ai-research-value-post/post.md). 本人が読んで直す. agent は xbrl 側で Data Availability を直した PDF が届いたら blog に写す (依頼済み, 2026-12-06)"
+next_action: "本人が _scratch/ai-research-value-post/post.md を Sublime で直接編集中 (2026-12-07). 終わったら agent が worktree ~/.isolated-checkouts/blog-ai-posts-preview の posts/2026-12-06-ai-research-value.md へ写して build し, python3 -m http.server 8765 --bind 127.0.0.1 -d <worktree>/docs で配信し直す. その後, 出典の照合 (Lemire, Osmani, rentosertib/MASAI, utelecon) と codex の review. PDF は xbrl 側の Data Availability の修正待ち"
 ---
 
 # ブログ記事: AI の自律研究の実験と, 研究者と教育に残るもの
