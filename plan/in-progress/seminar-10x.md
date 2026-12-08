@@ -4,7 +4,7 @@ status: in-progress
 created: 2026-12-07
 updated: 2026-12-07
 priority: medium
-next_actor: agent
+next_actor: user
 next_action: "募集のページは公開済み (2026-12-07). 本人が 10x 学習法を試した後, 学び方の記述をページに足すかを本人に問う"
 ---
 
