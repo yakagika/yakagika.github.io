@@ -37,7 +37,7 @@ jsonLdScript title description date modified tags route
         , "url" .= (siteRootUrl ++ toUrl route)
         , "inLanguage" .= ("ja" :: String)
         , "author" .= A.object ["@id" .= personId]
-        , "image" .= (siteRootUrl ++ "/images/ogp.png")
+        , "image" .= (siteRootUrl ++ "/images/ogp-square.png")
         ]
         ++ optional titleKey title
         ++ optional "description" description
