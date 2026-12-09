@@ -5,7 +5,7 @@ created: 2026-09-04
 updated: 2026-10-19
 priority: high
 next_actor: agent
-next_action: "(1) Windows と macOS の実機で, 空のリポジトリから Exercise AGENT-1 を通して本文を直す (VSCode を開く依頼, 右 pane の差分, /model, 無料枠の持ち). (2) モデルと料金の数字を公式の料金ページで再確認する. (3) 同じ実機で, 公式インストーラによる codex の導入と /diff の不具合を最新版で確かめる"
+next_action: "(1) Windows と macOS の実機で, 空のリポジトリから Exercise AGENT-1 を通して本文を直す (VSCode を開く依頼, 右 pane の差分, /model, 無料枠の持ち). (2) 同じ実機で, 公式インストーラによる codex の導入と /diff の不具合を最新版で確かめる"
 ---
 
 # 共通資料 - git とエージェント利用のリテラシー
@@ -374,3 +374,4 @@ VM 内のローカル repo (GitHub 不使用, 検証後に削除) で確認し�
   (2026-09-06 取得) で, brief に載せた一覧以外のコマンドは本文に無いことを codex の報告と grep で確認.
 - 2026-10-09: 開発者モードの設定を setup.md の「Windows: winget」へ移した (本人裁定). 共通資料の winget のうち portable は codex だけ (VSCode, Git は inno, GitHub CLI は既定で wix) で, 順番の上では agent.md のままでも動くが, winget の前に一度だけ済ませる OS の設定として環境構築にまとめた. コーディングエージェントを使う講義に限る条件を付け, agent.md は確認とリンク, 入れ直しの手順を残す.
 - 2026-10-18: Windows の codex の導入を winget から公式 PowerShell インストーラ (`install.ps1`) へ切り替えた (本人指示). 学生の試用で winget 版が起動時にエラーを出し `--no-daemon` 付きでしか起動しなかったため. agent.md は winget 版を削除してから入れ直す手順と, 開発者モードが codex にも herdr にも要らないことを note に置いた. 開発者モードの理由は winget の codex だけだったので, setup.md の開発者モードの段落と図 `windows-developer-mode.png` を削除した (2026-10-09 の移設を取り消す). macOS は README が案内する Homebrew のまま. Windows の実機での通しは next_action (1) で行う.
+- 2026-12-09: agent.md のモデル名, 料金, 利用量の上限, plan の記述を公式ページで照合した. 一致: Plus 月 20 ドル, Luna の API 料金 (0.1 / 0.5 ドル) と 5 時間あたり 350〜3,000 件, Sol の API 料金 (2 / 10 ドル), `codex -m gpt-6-luna`, 無料アカウントで codex が使えること (Luna, 利用量は非公表). 直した点: 最新のモデルが Astra 6.2, Sol 6.2, Terra 6.1, Luna 6 の 4 種類になっていたので本文と表を更新 (Astra は 8 / 40 ドルで 6〜50 件, Sol は 17〜180 件, Terra の行を追加), Sol は Astra の 4 分の 1 に訂正, 基準の時点を 12 月へ. Meta の Muse Spark 1.3 の API 料金 (1.25 / 4.25 ドル) と文脈長 (約 100 万トークン) は Meta の公式の記事に記載が無く, OpenRouter (https://openrouter.ai/meta/muse-spark-1.3) と LiteLLM の掲載で一致を確かめた (Meta の料金ページでは未確認). Plus 3 ヶ月契約の推奨は教員の方針で照合対象外. 出典: https://learn.chatgpt.com/docs/pricing (旧 developers.openai.com/codex/pricing), https://developers.openai.com/api/docs/pricing, https://learn.chatgpt.com/docs/models, https://research.meta.ai/blog/introducing-muse-code-and-muse-spark-1-2
