@@ -2,10 +2,10 @@
 plan_id: probability-inference-fields
 status: in-progress
 created: 2026-11-27
-updated: 2026-11-30
+updated: 2026-12-10
 priority: medium
-next_actor: agent
-next_action: "本人がプレビューで 12 ブロックを読むのを待つ. 配信は ~/.isolated-checkouts/preview-prob-inf/docs で python3 -m http.server 8765 を起動し直す. 指摘を直してから公開 (open: true, 講義一覧, dsproj の登録, 回帰分析のリンク整理). 歴史の節はスキャンと papers の handoff の後"
+next_actor: user
+next_action: "本人の 12 ブロックの通読を待つ (配信は ~/.isolated-checkouts/preview-prob-inf/docs で python3 -m http.server 8765). 指摘を直して公開. 歴史は文献が届いた (12-04) ので, 頁を確かめた題材の一覧を作り, 本人が選んだら papers へ照合を依頼する"
 ---
 
 # 参考資料に確率と確率分布, 推測統計の 2 分野を加える
@@ -14,7 +14,7 @@ next_action: "本人がプレビューで 12 ブロックを読むのを待つ. 
 
 - **状態**: in-progress (2026-11-27 起票. grill-me で本人と要件を詰めた)
 - **作成日**: 2026-11-27
-- **最終更新**: 2026-11-27
+- **最終更新**: 2026-12-10
 - **親計画**: [lecture-block-restructure.md](lecture-block-restructure.md) の Phase 3 (統計学の残りを Obsidian から移す) のうち, 確率と推測統計の部分. 記述統計は親計画の側で扱う.
 - **関連計画**: [dsproj-course-pages.md](../landed/2026-11-27-dsproj-course-pages.md) (検定を推測統計の分野へ統合する前提)
 - **出所**: 本人 (2026-11-27) 「参考資料に推測統計学を加える計画を確認して下さい.」の後の質疑.
@@ -85,7 +85,7 @@ dir は `fields/probability/` と `fields/inference/`. ブロック名は変換�
 
 ### 公開の前の点検
 
-- **著作権**: 書籍のページ, 表, 図の画像は載せない (dsproj と同じ方針). 逸話 (紅茶の婦人, 出典は『統計学を拓いた偉人たち』) や外部のサイト (to-kei.net, mathtrain.jp) を参考にした解答は, 出典を示して自分の言葉で説明する. 変換の担当者が候補を一覧にし, 本人が承認してから公開する.
+- **著作権**: 書籍のページ, 表, 図の画像は載せない (dsproj と同じ方針). 逸話 (紅茶の婦人, 出典は『統計学を拓いた異才たち』) や外部のサイト (to-kei.net, mathtrain.jp) を参考にした解答は, 出典を示して自分の言葉で説明する. 変換の担当者が候補を一覧にし, 本人が承認してから公開する.
 - **書籍を出典とする演習**: 書籍の問題と解答は写さず, 同じ型の問題を数と題材を変えて自作する (2026-11-27 coordinator の裁定. 確率の基礎の第6回のスライド 53, 54 が永田『統計学のための数学入門30講』p. 19 の問題だった). 引用で足りる場合だけ, 頁を付けて引く.
 - **誤り**: 変換で見つけた誤りを一覧にし, 明確な誤りは直す. 判断が要るものは本人に聞く.
 - **記号**: 分母が $n$ の分散は記述統計の分野 (`num-summary`) に合わせて $S^2$, 不偏分散は $u^2$ (統計学の表記). 確率の分野の最初のブロックに記号の表を置き, 推測統計でも使う.
@@ -96,7 +96,7 @@ dir は `fields/probability/` と `fields/inference/`. ブロック名は変換�
 
 - 歴史の記述は各ブロックの該当する節に置く (授業資料にある逸話と経緯, 例: t 分布が生まれた経緯, フィッシャー以前, 関係図の歴史的経緯を土台にする). 歴史だけのブロックは作らない.
 - 文献の引用は講義資料の規則に従う: ブロックの front matter に `bibliography: lectures`, 本文で `[@key, p. N]`. 文献は papers に取り込み, note の `projects:` に `blog-lectures` を付けて `scripts/make_lecture_bib.sh` で bib を作る. 書誌の実在は公開前に確かめる (`scripts/check_citations.py`).
-- 文献の調達: 各ブロックの変換の前に, 使う文献 (授業資料の `source_refs`, Casella & Berger, 久保川, 『統計学を拓いた偉人たち』など) が papers にあるかを調べる. 無いものは Kindle の蔵書にあれば取り込み, どちらにも無ければ本人に取り込みを依頼する. 依頼が返るまで, そのブロックの歴史の節は書かずに待つ (本文の他の部分は進める).
+- 文献の調達: 各ブロックの変換の前に, 使う文献 (授業資料の `source_refs`, Casella & Berger, 久保川, 『統計学を拓いた異才たち』など) が papers にあるかを調べる. 無いものは Kindle の蔵書にあれば取り込み, どちらにも無ければ本人に取り込みを依頼する. 依頼が返るまで, そのブロックの歴史の節は書かずに待つ (本文の他の部分は進める).
 
 ### 文献の所在 (2026-11-27 調べた結果)
 
@@ -105,9 +105,9 @@ dir は `fields/probability/` と `fields/inference/`. ブロック名は変換�
 | 久保川『現代数理統計学の基礎』 | papers (`kubokawa2017gendai`, identity) | そのまま使える. `blog-lectures` を付ける |
 | Stigler『The History of Statistics』(1986) | papers (`stigler1986history`, 全文あり, verification partial) | 1900 年以前の歴史 (ベルヌーイ, ド・モアブル, ラプラス, 中心極限定理, 最小二乗) に使える. 使うときに `blog-lectures` を付ける |
 | 『データ視覚化の人類史』, 『ウソを見破る統計学』 | Kindle (本人) | papers が取り込んだ (2026-12-06 連絡). bibkey は friendly2021history と kaminaga2011uso (神永正博, 講談社ブルーバックス 2011, verification は identity, 頁は Kindle の表示). どちらも projects に blog-lectures が付いている. 書名は依頼時の記載 (人類学, 嘘) が誤りだった |
-| 種村ほか『統計学演習』(培風館, ISBN 978-4-563-00870-3) | 千葉大学の安田氏のページに章ごとの PDF がある (本人が 2026-11-27 に示した. https://www.math.s.chiba-u.ac.jp/~yasuda/statEN2/statENSYU.html). PDF は画像だけで文字の層が無い. 第7回の「p55」は第3章 確率分布 (pp.37-56) に入る | papers へ書誌の確認と OCR での取り込みを依頼した (2026-11-27, handoff `haskell-blog-2026-11-27T11-38-04...`). 本人が同じ PDF 13 file (付表と解答の pp.163-206 を除く) を `~/Downloads/OneDrive_1_2026-11-27.zip` に用意したので追記を送った (`haskell-blog-2026-11-27T11-46-16...`). PDF にはスキャナの粗い OCR の層がある. 演習は写さず, 自作の問題に替える (書籍を出典とする演習の方針) |
-| 『統計学を拓いた偉人たち』 (Salsburg の和訳) | 紙の本. papers にも手元の file にもスキャンが無い | 本人がスキャンする (理由 a. Todoist 6j5J8wMv3pmQxJ6H, 期日 2026-11-30) |
-| Fisher『実験計画法』, Casella & Berger | papers に無い. 本人の回答では所在が挙がらなかった | 使うかを, 該当のブロック (推測統計 4, 確率 7) の変換のときに決める |
+| 『統計学演習』(培風館, ISBN 978-4-563-00870-3. papers の書誌は村上正康・安田正實, 1989. 起票時に書いた「種村ほか」は papers の書誌と合わない) | 千葉大学の安田氏のページに章ごとの PDF がある (本人が 2026-11-27 に示した. https://www.math.s.chiba-u.ac.jp/~yasuda/statEN2/statENSYU.html). 起票時に「第7回の「p55」は第3章 確率分布 (pp.37-56) に入る」と書いたが, この頁は配布 file 名の頁で, 印刷頁より 6 大きい (papers の receipt の指摘. 印刷頁では第3章は pp.31-50, 印刷頁の p.55 は第4章). 授業資料の「p55」がどちらの頁かは未確認 | papers が取り込んだ (2026-12-04, bibkey `murakami1989toukeigakuenshu`, verification identity, 全文 md は印刷頁つき. receipt は handoff `haskell-blog-2026-11-27T11-38-04...` と `...11-46-16...`). 引くときは印刷頁で引く. 演習は写さず自作の問題に替えた (書籍を出典とする演習の方針) ので, いまの本文には影響しない |
+| 『統計学を拓いた異才たち』 (Salsburg の和訳. 起票時の「偉人たち」は誤記) | 本人が自炊し (Todoist 6j5J8wMv3pmQxJ6H, 2026-12-04 完了), papers が取り込んだ (2026-12-04, bibkey `salsburg2010toukeigaku`, 日経ビジネス人文庫 2010, verification identity. 印刷頁 = capture + 1) | 2026-12-07 に, 引ける章と頁の下書きを [lecture-literature-grounding.md](lecture-literature-grounding.md) の節「papers から届いた書籍と参考資料の対応表」に書いた (見出しから作った未照合の下書き). papers の handoff (`papers-2026-12-04T13-31-39...`) の受入基準は「引く頁を決めて papers へ照合を依頼する」で, まだ満たしていない (receipt は done で閉じた) |
+| Fisher『実験計画法』, Casella & Berger | papers に無い. 本人の回答では所在が挙がらなかった | 変換 (2026-11-27) では使わずに書いた. 歴史の節で使うかは, 歴史の題材を決めるときに決める (未決) |
 
 ### 作業の分担
 
@@ -126,6 +126,7 @@ dir は `fields/probability/` と `fields/inference/`. ブロック名は変換�
    - 第6回のベイズの部分をベイズ統計学の分野と照合し, 足りない内容を `bayes-intro` に足す (ベイズ統計学の分野の作業として行う).
    - 移した Obsidian の note ごとに, 削除かサイトへのリンクへの置き換えかを本人に示してから行う (親計画の方針).
 5. 第二段階以降: 内容の追加 (カイ二乗検定, 分散分析, 検出力, 効果量など) とコードのブロック. 範囲はその時に決める.
+6. 歴史の節 (公開とは独立に進める. 公開は歴史を待たない, 2026-11-27 の点検の回答 3 と 8): 候補ごとにサルツブルグ (`salsburg2010toukeigaku`) と Stigler (`stigler1986history`) の該当頁を全文で確かめた一覧を作る → 本人が題材を選ぶ (Fisher『実験計画法』と Casella & Berger を使うかもここで決める) → 引く頁を papers へ送り, 頁画像での照合を依頼する (異才たちの handoff の受入基準) → 照合済みの頁で本文に書く.
 
 期限: 2027-03 (春学期の開講の前).
 
@@ -155,6 +156,7 @@ dir は `fields/probability/` と `fields/inference/`. ブロック名は変換�
 
 ## 変更履歴
 
+- 2026-12-10: 状況の確認 (本人の問い「推測統計学の資料の状況を教えてください.」). 文献の所在を papers の receipt に合わせて直した (統計学演習は 2026-12-04 に `murakami1989toukeigakuenshu`, 異才たちは 2026-12-04 に `salsburg2010toukeigaku`). 書名の誤記 (偉人たち → 異才たち) と, 統計学演習の著者と頁の食い違いを記録した. 歴史の節について本人が付けた条件 (スキャンと papers の受領) は満たされた. 12 ブロックは 2026-11-28 から本人の通読を待っていて, Todoist に通読のタスクは無い. プレビューの checkout は main と `open:` の行だけが違い, 2026-11-28 10:23 に build した docs も最新 (図 97 枚). 配信は止まっている. main の公開の出力では 2 分野の目次のページが「準備中」と節の見出しだけを出し (noindex), 本文は出ていない. 図の PNG 97 枚は `docs/images/fields/` に出力されていて, URL を知っていれば開ける. next_actor を user に直した
 - 2026-11-27: 検定の図 8 枚を land (3b9b314c. `scripts/make_inf_testing_svgs.py`). 公開前の点検の一覧 (probability-inference-review.md) を作り, 本人が 7 件に回答した. 点推定の演習 1 の数値を自作に替え, 区間推定の例題を農業ゲームの個数から部品の長さ (mm) に替えた (coordinator が直接編集)
 - 2026-11-27: 推測統計 4 仮説検定の論理 (inf-testing) と 5 母平均と母分散の検定 (inf-mean-variance-tests) を land (41163116, open: false). 第10回 11-78 の対応表は codex の報告 (`_scratch/prob-inf/out-inf-ch10.log`) にある. 導入と Z 検定は Quarto の試作の順序を採り, 紅茶の実験, 二項分布の両側検定, p 値の補足は note と pptx から採った. 紅茶の実験は人名と年を書かずに例として使い, 歴史 (誰が, いつ, どの本で, フィッシャー以前, 5% の由来) は文献の確認待ち. 外部サイトを出典とする 37-38 は照度の自作例に替えた. 2 点嗜好法と 2 点識別法 (見出しだけ) は二項検定の補足として補った. 誤りの直し: 第二種の過誤を「採択」とする表現, 片側の臨界値 1.64 → 1.645, 52 の 350/355 g の食い違い, ガンマ分布の形状とカイ二乗の自由度のずれ, Welch の自由度の丸め. coordinator が 1 か所直した (棄却域を狭めたときの 2 つの過誤の確率の動き). 図は 8 か所に注釈. 推測統計の 5 ブロックが揃った
 - 2026-11-27: 区間推定の図 4 枚を land (b7015520. `scripts/make_inf_interval_svgs.py`). 差し戻しなし
