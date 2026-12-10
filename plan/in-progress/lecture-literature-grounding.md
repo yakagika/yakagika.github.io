@@ -205,6 +205,7 @@ papers の handoff 2 件 (2026-11-28 の 9 冊, 2026-12-04 のサルツブルグ
 
 - bib に既にあるキー 25 件に, この 10 冊は含まれない (bib/lectures.bib を確認). 引用に使うなら note の `projects:` に `blog-lectures` が付いているか各 note で確認する必要がある (salsburg と friendly は付与済みと依頼文にある. 他の 8 冊は note の `projects: []` を確認した). 付与は papers 側の作業.
 - 優先度の目安 (本文の根拠になる度合い). 高: cunningham (causal-intro の骨格), salsburg (確率と推測統計の歴史), shimodaira (reg-selection の AIC の補強). 中: iba2018bayes, kakuaki (推薦文献として), friendly (vis の歴史), iwanami (記事単位の entry 後). 低: ishiguro, mcgrayne, pearl (発展の案内か挿話).
+- 2026-12-10: 確率と推測統計の歴史の段落で, salsburg と stigler1986history の 11 件の箇所を引くと本人が決めた. 頁画像での照合と, stigler1986history への blog-lectures の付与を papers へ依頼した (handoff `haskell-blog-2026-12-10T20-02-36-599253`). 箇所の一覧は probability-inference-review の節「全文での確認」.
 
 ## 依存
 
