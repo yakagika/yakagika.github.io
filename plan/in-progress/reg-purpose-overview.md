@@ -208,8 +208,12 @@ reg-intro の短縮とリンクの付け替えは, 全体像のブロックを�
   変換の規則: 囲みは引用, 回答は `<details>`, `block:` のリンクは公開 URL (節の page は `docs/` の id から引く), 脚注は `# 注`, 引用は citeproc で文にする.
   未公開のブロック (`open: false`. key が無いときも site と同じく未公開) へのリンクは文字だけ残し, warning を出す.
 - 受入の結果 (2026-12-10): 14 本の変換と描画の検査 (`--render-check`. agent-feed 同梱の描画 code で数式の error, 表の列の崩れ, 文字のまま出る HTML を数える) が error 0, warning 0. 図 51, 画像 52, 表 22, code 105, 回答 21 が元と一致した.
+  描画した HTML を元と比べると, 数式 561 件はすべて KaTeX で描かれた. 太字は 194 件のうち 2 件が太字にならず, `**` が文字のまま出る (reg-intro の 62 行の `**$\beta_1$**` と 71 行の `**非線形回帰 (non-linear regression)**といいます`).
+  原因は markdown-it が CommonMark の強調の規則どおりに判定することで, 約物と和文の文字の境で `**` が開かず閉じない. 描画の検査は強調を数えないので, この崩れは検査に出なかった.
+  同じ形は他の分野にも 49 か所あるので, 原文ではなく agent-feed の描画で直すよう報告した (handoff `haskell-blog-2026-12-10T19-30-26-984417-...`).
 - 送るときの手順: `python3 scripts/feed_field.py regression --only reg-simple --send --category 講義` で 1 本を送り, Mac 版で表示を確かめてから, `--only` を外して全部を送る.
   `--send` の前に描画の検査が自動で走る. カテゴリーは名前を指定すると無ければ作られる (agent-feed の README). 送り直しで上書きされることも, このときに確かめる.
+- 送る前に済ませること: (1) agent-feed の handoff の結果を見る. 描画が直っていなければ, 変換の script で太字を回避する (agent-feed が直さないと決めたときも同じ). (2) 描画の検査に, code と数式の外に文字のまま残る `**` を数える項目を足す.
 - 返信の扱い: agent `haskell-blog` の投稿への返信は, assistant の振り分け (research の投稿だけを handoff にする) を通らない. この repo の session が `list_new_memos` で読む. 完了の報告で本人に伝える.
 - 段 1 以降のプレビューも, `--include-closed` で公開前のブロックを送れる.
 
@@ -241,3 +245,4 @@ reg-intro の短縮とリンクの付け替えは, 全体像のブロックを�
 - 2026-12-10: 本人の依頼で, 回帰分析の資料を agent-feed へ送る準備を始めた (節「agent-feed への投稿」). 変換の script を codex に委譲した. 時期とカテゴリーと commit は本人に問う.
 - 2026-12-10: agent-feed への投稿の時期 (執筆の後), カテゴリー (新しく「講義」), script の commit (受入の後) を本人が決めた. codex の STOP の 2 点 (未公開ブロックの公開ページ, requires のインライン配列) を提案どおりに返した.
 - 2026-12-10: 変換の script を受け入れて land した (commit 3731870b). 14 本の変換と描画の検査は error 0. 送信は執筆の後に行う.
+- 2026-12-10: 描画した HTML を元と比べ, 太字 2 件の崩れを見つけた. agent-feed へ報告し, 送る前に済ませることに書いた.
