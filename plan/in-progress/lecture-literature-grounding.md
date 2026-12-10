@@ -162,7 +162,7 @@ papers の handoff 2 件 (2026-11-28 の 9 冊, 2026-12-04 のサルツブルグ
 - 頁の出し方が書籍で違う.
   - 固定レイアウトの 4 冊 (shimodaira, ishiguro, iba, kakuaki) は目次の頁と capture を突き合わせて推定した (差の定数は後述). 紙面の頁として使う前に頁画像で確かめる.
   - reflowable の 4 冊 (cunningham, pearl, mcgrayne, friendly) は Kindle の頁 (Page N of M, 以下 K頁) で, 紙の本の頁とは別. 引用に使うには papers で紙面の頁を確定する必要がある.
-  - salsburg は PDF 由来で, 印刷頁 = capture + 1 (capture 0175 の柱が 176 であることを確かめた). 章の頁は目次から.
+  - salsburg は PDF 由来で, 本文は印刷頁 = capture + 1 (capture 0175 の柱が 176 であることを確かめた). まえがきは capture − 1, 巻末の原注と年表は capture + 2 (2026-12-10 に柱で確かめた). 章の頁は目次から.
   - iwanami は記事ごとの頁を確定できなかった (柱の抽出が不安定). capture 番号だけ示す.
 - 全書とも verification は identity 止まり. 本文の引用に使うときは lit-verify の手順が要る. 全文 md と図は blog repo へ複写しない (私的利用).
 - 頁の差の定数. shimodaira: 頁 = capture - 9 (第 II 部の目次 p.79 の節が capture 0088, 補論 p.199 が capture 0208 と一致). iba: 頁 = capture - 6 (第 I 部 p.3 が capture 0009, 付録 B p.173 が 0179). kakuaki: 頁 ≈ capture - 13 (Jupyter p.8 が 0021, 2.5 節 p.31 が 0044. 前後 1 頁の誤差がありうる). ishiguro は頁の定数を確かめていない.
