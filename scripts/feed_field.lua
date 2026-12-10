@@ -184,6 +184,15 @@ local function div(el)
   else
     return el.content
   end
+  -- A box that already opens with a bold title such as "**補足. 題**"
+  -- keeps that title instead of gaining a second label above it.
+  local first = el.content[1]
+  if first and first.tag == "Para" and first.content[1] and first.content[1].tag == "Strong" then
+    local text = pandoc.utils.stringify(first.content[1])
+    if text:sub(1, #label) == label then
+      return pandoc.BlockQuote(el.content)
+    end
+  end
   local title = pandoc.List({pandoc.Str(label)})
   if el.content[1] and el.content[1].tag == "Header" then
     title:insert(pandoc.Str(":"))

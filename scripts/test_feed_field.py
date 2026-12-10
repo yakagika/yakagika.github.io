@@ -116,6 +116,34 @@ class FieldConversionTests(unittest.TestCase):
         self.assertIn("&#91;注 1&#93;", body)
         self.assertRegex(body, r"# 注\n\n1\. +注の中身\.")
 
+    def test_callout_with_bold_title_keeps_one_label(self):
+        self.write_main("""# 本節 {#main}
+
+::: note
+**補足. 用語の由来**
+
+補足の本文.
+:::
+
+::: warn
+**注意. 読み違い**
+
+注意の本文.
+:::
+
+::: note
+**強調** で始まる本文.
+:::
+""")
+        post, problems = self.convert()
+        self.assertEqual(problems, [])
+        body = post.payload["body_md"]
+        self.assertIn("> **補足. 用語の由来**\n>\n> 補足の本文.", body)
+        self.assertIn("> **注意. 読み違い**\n>\n> 注意の本文.", body)
+        self.assertNotIn("> **補足**\n>\n> **補足.", body)
+        self.assertNotIn("> **注意**\n>\n> **注意.", body)
+        self.assertIn("> **補足**\n>\n> **強調** で始まる本文.", body)
+
     def test_citation_and_note_order(self):
         self.write(
             "bib/sample.bib",
