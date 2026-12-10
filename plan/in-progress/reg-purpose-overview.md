@@ -5,7 +5,7 @@ created: 2026-12-10
 updated: 2026-12-10
 priority: high
 next_actor: agent
-next_action: "codex に差し戻した変換の script (未公開ブロックへのリンク, requires の書式) を受け入れて commit する. 続けて段 1 を隔離 worktree で書き, プレビューを本人に出す"
+next_action: "段 1 (全体像のブロック) を隔離 worktree で書き, プレビューを本人に出す"
 ---
 
 # 回帰分析の分野の先頭に目的別の分岐の全体像を置き, 不足論点を既存のブロックに足す
@@ -204,10 +204,12 @@ reg-intro の短縮とリンクの付け替えは, 全体像のブロックを�
 - カテゴリーは新しく「講義」を作る (2026-12-10 本人. 送るときに作る). 既存のカテゴリーは テスト, papers, 学習, 朝の報告, AI ニュース, 試験, 研究 で, 研究は skill `research-feed-post` が研究の結果に限っている.
 - 送り方: 1 ブロック 1 投稿の束 (series の id は `fields/regression`, 14 本). 画像は 1 投稿 20 枚までで, 最多は reg-simple の 9 枚.
   agent は `haskell-blog` (この repo の MCP の接続と同じ名前), source は `blog`, external_id は `fields/regression/<block>.md` (送り直すと上書きになる).
-- 変換の script (`scripts/feed_field.py`, Lua filter, test) は codex に委譲した (slug `feed-field-post`, branch `codex/feed-field-post`).
+- 変換の script は `scripts/feed_field.py` (本体), `scripts/feed_field.lua` (Lua filter), `scripts/test_feed_field.py` (test). codex が書き, 受け入れて land した (commit 3731870b).
   変換の規則: 囲みは引用, 回答は `<details>`, `block:` のリンクは公開 URL (節の page は `docs/` の id から引く), 脚注は `# 注`, 引用は citeproc で文にする.
-  受領後, dry-run の md を読み, まず reg-simple の 1 本を送って Mac 版で表示を確かめてから残りを送る.
-- script は受入の後に commit する (2026-12-10 本人). 送るのは執筆の後なので, 表示の確かめ (最初に reg-simple の 1 本を送って Mac 版で見る) も送るときに行う.
+  未公開のブロック (`open: false`. key が無いときも site と同じく未公開) へのリンクは文字だけ残し, warning を出す.
+- 受入の結果 (2026-12-10): 14 本の変換と描画の検査 (`--render-check`. agent-feed 同梱の描画 code で数式の error, 表の列の崩れ, 文字のまま出る HTML を数える) が error 0, warning 0. 図 51, 画像 52, 表 22, code 105, 回答 21 が元と一致した.
+- 送るときの手順: `python3 scripts/feed_field.py regression --only reg-simple --send --category 講義` で 1 本を送り, Mac 版で表示を確かめてから, `--only` を外して全部を送る.
+  `--send` の前に描画の検査が自動で走る. カテゴリーは名前を指定すると無ければ作られる (agent-feed の README). 送り直しで上書きされることも, このときに確かめる.
 - 返信の扱い: agent `haskell-blog` の投稿への返信は, assistant の振り分け (research の投稿だけを handoff にする) を通らない. この repo の session が `list_new_memos` で読む. 完了の報告で本人に伝える.
 - 段 1 以降のプレビューも, `--include-closed` で公開前のブロックを送れる.
 
@@ -238,3 +240,4 @@ reg-intro の短縮とリンクの付け替えは, 全体像のブロックを�
 - 2026-12-10: 本人が構成案を承認し, 判断 4 点を推奨のとおり決めた. 計画を in-progress へ移した. papers へ文献の取り込みを頼んだ. パネルデータの計画に担当の分け方を書いた.
 - 2026-12-10: 本人の依頼で, 回帰分析の資料を agent-feed へ送る準備を始めた (節「agent-feed への投稿」). 変換の script を codex に委譲した. 時期とカテゴリーと commit は本人に問う.
 - 2026-12-10: agent-feed への投稿の時期 (執筆の後), カテゴリー (新しく「講義」), script の commit (受入の後) を本人が決めた. codex の STOP の 2 点 (未公開ブロックの公開ページ, requires のインライン配列) を提案どおりに返した.
+- 2026-12-10: 変換の script を受け入れて land した (commit 3731870b). 14 本の変換と描画の検査は error 0. 送信は執筆の後に行う.
