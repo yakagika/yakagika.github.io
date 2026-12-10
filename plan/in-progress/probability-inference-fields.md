@@ -5,7 +5,7 @@ created: 2026-11-27
 updated: 2026-12-10
 priority: medium
 next_actor: user
-next_action: "本人が agent-feed (カテゴリー「講義」) で 12 ブロックを通読し, 指摘をメモで返すのを待つ (メモは list_new_memos で拾い, 直して公開). 並行して, 歴史の 11 件の頁の照合 (2026-12-10 に papers へ依頼) の receipt を待ち, 届いたら歴史の段落を書く"
+next_action: "本人の feed (カテゴリー「講義」) での通読とメモを待つ (list_new_memos で拾い, 直して公開). 並行して papers の頁の照合の receipt (papers/receipts/haskell-blog-2026-12-10T20-02-36-599253-*) を待ち, 届いたら歴史の段落を書く"
 ---
 
 # 参考資料に確率と確率分布, 推測統計の 2 分野を加える
@@ -126,7 +126,7 @@ dir は `fields/probability/` と `fields/inference/`. ブロック名は変換�
    - 第6回のベイズの部分をベイズ統計学の分野と照合し, 足りない内容を `bayes-intro` に足す (ベイズ統計学の分野の作業として行う).
    - 移した Obsidian の note ごとに, 削除かサイトへのリンクへの置き換えかを本人に示してから行う (親計画の方針).
 5. 第二段階以降: 内容の追加 (カイ二乗検定, 分散分析, 検出力, 効果量など) とコードのブロック. 範囲はその時に決める.
-6. 歴史の節 (公開とは独立に進める. 公開は歴史を待たない, 2026-11-27 の点検の回答 3 と 8): 候補ごとにサルツブルグ (`salsburg2010toukeigaku`) と Stigler (`stigler1986history`) の該当頁を全文で確かめた一覧を作る (2026-12-10 済み. 点検の一覧の節「全文での確認」) → 本人が題材を選ぶ (2026-12-10 済み. 2 冊のどちらかに書かれている 11 件. Fisher『実験計画法』と Casella & Berger は取り込まない) → 引く頁を papers へ送り, 頁画像での照合を依頼する (2026-12-10 送った. 異才たちの handoff の受入基準) → 照合済みの頁で本文に書く (出典を示した数行の段落. 紅茶の結末は伝聞として書く).
+6. 歴史の節 (公開とは独立に進める. 公開は歴史を待たない, 2026-11-27 の点検の回答 3 と 8): 候補ごとにサルツブルグ (`salsburg2010toukeigaku`) と Stigler (`stigler1986history`) の該当頁を全文で確かめた一覧を作る (2026-12-10 済み. 点検の一覧の節「全文での確認」) → 本人が題材を選ぶ (2026-12-10 済み. 2 冊のどちらかに書かれている 11 件. Fisher『実験計画法』と Casella & Berger は取り込まない) → 引く頁を papers へ送り, 頁画像での照合を依頼する (2026-12-10 送った. 異才たちの handoff の受入基準. receipt は assistant の `state/cross-repo-handoffs/papers/receipts/haskell-blog-2026-12-10T20-02-36-599253-*.md`) → 照合済みの頁で本文に書く (出典を示した数行の段落. 紅茶の結末は伝聞として書く). 書くときの準備: 2 冊とも講義の bib (`bib/lectures.bib`) に無いので, papers が stigler1986history に blog-lectures を足した後に `scripts/make_lecture_bib.sh` で再生成し, 段落を足すブロックの front matter に `bibliography: lectures` を足して (回帰分析の 7 ブロックと同じ形), 引用の検査 (`scripts/check_citations.py`) を通す. 食い違い (ド・モアヴルの時期, 兵士と将校, 中心極限定理が証明された時期) は receipt の答えを見てから書き方を決めるので, 先に下書きしない. 段落を足したブロックは feed へ送り直す (同じ投稿に上書き).
 
 期限: 2027-03 (春学期の開講の前).
 
