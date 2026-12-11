@@ -5,7 +5,7 @@ created: 2026-09-04
 updated: 2026-10-19
 priority: high
 next_actor: agent
-next_action: "(1) Windows と macOS の実機で, 空のリポジトリから Exercise AGENT-1 を通して本文を直す (VSCode を開く依頼, 右 pane の差分, /model, 無料枠の持ち). (2) 同じ実機で, 公式インストーラによる codex の導入と /diff の不具合を最新版で確かめる"
+next_action: "(1) Windows と macOS の実機で, 空のリポジトリから Exercise AGENT-1 を通して本文を直す (VSCode を開く依頼, 右 pane の差分, /model, 無料枠の持ち). (2) 同じ実機で, 公式インストーラによる codex の導入と /diff の不具合を最新版で確かめる. (3) 同じ実機で, SSI テンプレートの uv run tools/check_refs.py と, agent.md の hook の例 (PostToolUse, apply_patch) が動くかを確かめる (2026-12-11 latex-lecture-2026-12-11-feedback から移した)"
 ---
 
 # 共通資料 - git とエージェント利用のリテラシー

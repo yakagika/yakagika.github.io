@@ -1,18 +1,16 @@
 ---
 plan_id: latex-lecture-2026-12-11-feedback
-status: in-progress
+status: landed
 created: 2026-12-11
 updated: 2026-12-11
 priority: medium
-next_actor: agent
-next_action: "本人にテンプレートの push (3 commit) とサイトの公開の承認を取る. 承認後に push, publish.sh"
 ---
 
 # 2026-12-11 の LaTeX の授業の内容を共通資料へ反映する
 
 ## メタ情報
 
-- **状態**: in-progress (2026-12-11 本人が範囲を選択し, 同日に設計とロードマップを承認)
+- **状態**: landed (2026-12-11 テンプレートを push し, サイトを公開した (7a11ad37). Windows での確認は common-agent-literacy-material の next_action (3) へ移した)
 - **作成日**: 2026-12-11
 - **最終更新**: 2026-12-11
 - **対象**: `lectures/common/latex.md`, `lectures/common/agent.md`, `courses/dsproj/writing.md`,
@@ -91,3 +89,5 @@ Phase 1〜5 で 1〜2 session. 図 1 枚, script 1 本 (50 行程度).
 - 2026-12-11: 作成 (授業の録音と板書から案を出し, 本人が範囲と PDF の置き場所を裁定)
 - 2026-12-11: Phase 1〜5 の本文を main に書いた (未公開). テンプレートは未 push
 - 2026-12-11: codex (Astra) の review 16 件をすべて反映 (5ad91252, テンプレート 98caba3). 演習は LATEX-2/3 を見本の文献のまま進め LATEX-4 で置き換える順に変更 (番号は維持). 検査の script は空の記録・空の PDF・\input・改行を挟む \cite・UTF-16・使えない名前を判定する. hook の例は `uv run tools/check_refs.py --hook` (一番上で codex を起動する前提) に簡素化し, codex 0.177.0 で発火を再確認. Windows での実機確認は未実施 (次に Windows VM で講義資料を確かめるときにまとめて行う)
+
+- 2026-12-11: 本人の承認を得てテンプレートを push (390e582..98caba3) し, publish.sh で公開した. writing.md に囲みが無い警告は, 元から囲みの無いページで, 足した内容 (構造と書く順) に補足や注意へ分けるものが無いので残した
