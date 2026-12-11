@@ -5,7 +5,7 @@ created: 2026-12-10
 updated: 2026-12-11
 priority: high
 next_actor: agent
-next_action: "段 1 を codex に委譲する (brief の要件は節「段 1 の実行メモ」). 受入の後に分岐図を描き, プレビューを本人に出す"
+next_action: "段 1 の clone (codex/reg-purposes-s1) の build で作ったプレビューを本人が読む. 読んだ後, dsp に入れるかを本人が決めてから land と publish"
 ---
 
 # 回帰分析の分野の先頭に目的別の分岐の全体像を置き, 不足論点を既存のブロックに足す
@@ -197,6 +197,27 @@ reg-intro の短縮とリンクの付け替えは, 全体像のブロックを�
   - 引用は reg-intro の本文が既に述べている主張だけにする (照合済みの範囲). 新しい主張を文献に帰さない.
   - 分岐図の位置には仮の HTML コメントを置かせ, 受入の後に図で置き換える.
 - **受入の検査**: stack exec main build, check_local_refs, check_reg_old_anchors, check_citations, prose_lint, 触れた節の逆アウトライン.
+
+### 段 1 の受入 (2026-12-11)
+
+- codex (Sol) の clone `~/.isolated-checkouts/ea-codex-reg-purposes-s1`, branch `codex/reg-purposes-s1`, commit 5fd73110 (base main 6cbaa814). 差し戻し 1 回 (10 点: 囲みと道案内が因果の小節の中に入っていた構成, 冒頭の順序, 処置と介入, reg-intro の分類の文, reg-simple のリンク先など). coordinator の手直し 1 回 (冒頭で 4 つの目的の名前を先に出す) と分岐図の挿入.
+- 結果: reg-purposes 約 195 行 (冒頭に読む順序の案内, `#purpose-questions` に 4 つの問いと分岐図, `#methods-by-purpose` に表と warn と note と小節 3 つ (最後が `#causal-claims`), 演習 2 題). reg-intro は 251 行から 186 行.
+- 決めたこと: reg-simple の冒頭は reg-intro を指す (データサイエンス実践の講義のページで reg-intro と並ぶため). 因果を主張する条件は節にせず `##` 小節 `#causal-claims` にした (lecture-discourse 8). 道案内は全体像の冒頭へ移した.
+- 分岐図: `images/fields/regression/reg-purposes/purpose-branches.{svg,png}` (Claude が SVG を直接書いた. gate は E02 (論文の preset の幅 1280 と違う) だけで, blog の図は幅を preset に合わせないので残した. 実測幅の超過 0).
+
+### 表の欄に後の段で足す語とリンク
+
+段 1 では語を出さず平語で書いた. 各段で, 説明の節を書いた後に表の欄へ語とリンクを足す.
+
+| 表の欄 (段 1 の平語) | 足す語 | 段 | リンク先 (予定) |
+|---|---|---|---|
+| 因果推論 × 変数の選び方 (共通の原因をそろえ, 途中の変数と両方から影響を受ける変数はそろえない) | バックドア基準 | 段 2 | reg-causal `#identification` の新しい小節 |
+| 因果推論 × 典型的な誤り (途中で変わる変数をそろえる) | bad control (angrist2009mostly は本文の照合が先) | 段 3 | reg-selection-more `#model-selection-history` の計量経済学の行 |
+| 因果推論 × 条件を変えたときの確かめ方 (測っていない共通の原因の影響) | 感度分析の方法の名前 (Cinelli と Hazlett, Oster) | 段 2 | reg-causal `#sensitivity-and-transportability` |
+| 関係の定量化 × 典型的な誤り (全変数を入れた式の各係数を効果と読む) | Table 2 の誤り (westreich2013table は identity. 本文の照合が先) | 段 3 | reg-selection `#all-variables-p-values` |
+| 関係の定量化 × 条件を変えたときの確かめ方 (比べる条件を変えた式で差を調べる) | multiverse, specification curve | 段 3 | reg-selection-more の新しい節 |
+| 予測 × 変数の選び方と不確かさ (交差検証, 選択時の誤差は小さく出やすい) | LOO と, LOO での選択による楽観 | 段 5 | ベイズの分野の新しいブロック |
+| 全体像の「ベイズでの対応」の囲み (段 1 では置かない) | 事後分布, LOO, t 分布の尤度 | 段 5 | 同上 |
 
 ## 文献 (2026-12-10 に論文 DB を確かめた)
 
