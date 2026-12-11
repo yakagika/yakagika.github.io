@@ -4,15 +4,15 @@ status: in-progress
 created: 2026-12-11
 updated: 2026-12-11
 priority: medium
-next_actor: user
-next_action: "本人が本計画の設計とロードマップを承認したら, Phase 1 (latex.md の図と理由) から着手する"
+next_actor: agent
+next_action: "codex (別ベンダ) に本文と script の review を出して反映し, 本人にテンプレートの push とサイトの公開の承認を取る"
 ---
 
 # 2026-12-11 の LaTeX の授業の内容を共通資料へ反映する
 
 ## メタ情報
 
-- **状態**: in-progress (2026-12-11 本人が「全部を計画にして実装」を選択. 設計の承認待ち)
+- **状態**: in-progress (2026-12-11 本人が範囲を選択し, 同日に設計とロードマップを承認)
 - **作成日**: 2026-12-11
 - **最終更新**: 2026-12-11
 - **対象**: `lectures/common/latex.md`, `lectures/common/agent.md`, `courses/dsproj/writing.md`,
@@ -64,12 +64,12 @@ next_action: "本人が本計画の設計とロードマップを承認したら
 
 ## ロードマップ
 
-- [ ] Phase 1: latex.md の図 (SVG), 理由の 2 点, 方針の段落, TeX Live の案内, ファイルの表
-- [ ] Phase 2: テンプレートリポジトリ (`literature/`, `.gitignore`, 記録の様式, 検査の script, `AGENTS.md` の見本). clone してゼロからビルドし, 検査の script が通ること, 欠けたときに失敗することを macOS で確かめる. public なので push は本人の承認の後
-- [ ] Phase 3: latex.md の大節「参考文献を集めて管理する」と Exercise LATEX-4
-- [ ] Phase 4: agent.md の節「決まりを守らせる強さ」(codex の hook の仕様を確かめてから)
-- [ ] Phase 5: dsproj の writing.md の論文の構成
-- [ ] 検証: `stack exec main build`, publish.sh の参照検査, 本文は writing-style の規約で書き, 別ベンダ (codex) の review を通す. Windows での検査の script の動作は, 既存の Windows VM の確認の機会にまとめて確かめる
+- [x] Phase 1: latex.md の図 (SVG), 理由の 2 点, 方針の段落, TeX Live の案内, ファイルの表 (2026-12-11)
+- [x] Phase 2 (push 前): テンプレートリポジトリ. 作業 clone `~/.isolated-checkouts/ssi-paper-template-lit` に 2 commit (660ff0b, 53d68da), 未 push. `AGENTS.md` の見本はテンプレートに入れず latex.md の本文に載せた (agent.md の「AGENTS.md を配布しない」方針と揃えるため). script に `--hook` (欠けがあれば stderr + exit 2) を足した.  (`literature/`, `.gitignore`, 記録の様式, 検査の script, `AGENTS.md` の見本). clone してゼロからビルドし, 検査の script が通ること, 欠けたときに失敗することを macOS で確かめる. public なので push は本人の承認の後
+- [x] Phase 3: latex.md の大節「参考文献を集めて管理する」と Exercise LATEX-4
+- [x] Phase 4: agent.md の節「決まりを守らせる仕組みの強さ」. codex 0.177.0 で PostToolUse + matcher apply_patch の hook を実測し, 書き換え直後に検査の結果がエージェントへ返ることを確かめた (project の trust と hook の trust が要る. 試験で入れた一時 path の trust は ~/.codex/config.toml から外した)
+- [x] Phase 5: dsproj の writing.md の論文の構成
+- [ ] 検証 (prose_lint 指摘なし, check_callouts は writing.md に囲みが無い警告のみ (元から無い), stack exec main build と check_local_refs は通過. docs/ はビルド後に戻したので, 公開時に rebuild する. 残り: codex の review, Windows での script と hook の確認): `stack exec main build`, publish.sh の参照検査, 本文は writing-style の規約で書き, 別ベンダ (codex) の review を通す. Windows での検査の script の動作は, 既存の Windows VM の確認の機会にまとめて確かめる
 
 ## コスト見積もり
 
@@ -89,3 +89,4 @@ Phase 1〜5 で 1〜2 session. 図 1 枚, script 1 本 (50 行程度).
 ## 変更履歴
 
 - 2026-12-11: 作成 (授業の録音と板書から案を出し, 本人が範囲と PDF の置き場所を裁定)
+- 2026-12-11: Phase 1〜5 の本文を main に書いた (未公開). テンプレートは未 push
