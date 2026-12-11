@@ -5,7 +5,7 @@ created: 2026-12-11
 updated: 2026-12-11
 priority: medium
 next_actor: user
-next_action: "構成案は確定. 記事に引く資料の本文を確かめ (lit-verify), その結果で下書きを _scratch に書く (writing-style を適用). 下書きを本人に見せる"
+next_action: "4 節と 9 節に引く資料は本文を照合済み. 残りは 2・3・8 節の文献 (McKinsey, NSC, 数学の調査, Dratsch, Yu, Thurston, Acemoglu, Scherer, Sala・Gobet, Newman, Shen・Tamkin, Bastani) の本文の照合. 終えたら下書きを _scratch に書く (writing-style を適用)"
 ---
 
 # ブログ記事: 学生が AI に追いつけない前提で, 何を教育とするか
@@ -130,3 +130,4 @@ agent の問い: (1) 結果で成否を判定できないところでは理解�
 - 2026-12-11: 照合の結果を本人に報告し AUQ で問うた. 市場の前提の扱い:「これは情報が少し古いのではないかと感じています. もう少し新しい事例を調査してみて下さい.」富士通:「富士通は使わないでよいですが,他の事例を探してみて下さい.」Rancière: 教員の側の話に限って触れる (「理解しなくても構わない」の支えには使わない). 追加の調査を codex に依頼した.
 - 2026-12-11: codex の追加の調査を受け取った (台帳). 2026 年後半の資料は agent の知識の範囲の外で, agent は本文を確かめていない. 引く前に確かめる.
 - 2026-12-11: 追加の調査の結果を本人に報告し AUQ で問うた. 開発の現場の変化: 事例だけ並べて判断しない. 富士通の代わりに使う事例: 流通経済大学, 米国の大学の科目 (Saint Louis University), ビットセンスとロート製薬 (Sierra は選ばれなかった). 構成案を直した.
+- 2026-12-11: 構成案の第 2 版を feed へ上書きした (同じ投稿). 2 回目の codex の調査の検査は通過 (他モデルへの照合なし, subagent 3 本). 4 節と 9 節の資料の本文を agent が開いて照合した: 流通経済大学, ビットセンス, ロート製薬 (2025-12-15 と 2026-12-09), Saint Louis University, AWS Emulator, Anthropic (2026-12-08), Cao・Bhatia (arXiv v3) は Sonnet の取得で, Sonar (48%→39%, 同意計 75%→72%, n=1,149 と 1,026) と Google DeepMind の報告 3.4.2.3 節 (7.5%→11.9%, 提出前の人のレビュー) は PDF から pdftotext で確かめた. 直した点: ロートの AI は理由の 1 つ, AWS の著者は Sr. Principal Engineer でレビューはエージェントが行う, Anthropic の 3 分の 1 は方針が許す範囲, Cao・Bhatia の経験の効果は部分的な自動化の分野に限る, SLU は開講の告知. Sonar の「レビューなし 6%」は確かめておらず, 使わない.
