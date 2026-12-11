@@ -5,7 +5,7 @@ created: 2026-12-10
 updated: 2026-12-11
 priority: high
 next_actor: agent
-next_action: "段 2 (reg-causal) と段 3 (reg-selection-more) に着手する. 各段で引く文献の本文を先に照合する (papers の receipt は段 0)"
+next_action: "段 2 (reg-causal) を codex の下書きから受け入れ, clone で build したプレビューを本人に見せる. 段 3 (reg-selection-more) は本人の指示を待つ"
 ---
 
 # 回帰分析の分野の先頭に目的別の分岐の全体像を置き, 不足論点を既存のブロックに足す
@@ -172,6 +172,7 @@ reg-intro の短縮とリンクの付け替えは, 全体像のブロックを�
 - **段 0 文献** (2026-12-11 済み. receipt は assistant の state/cross-repo-handoffs/papers/receipts/haskell-blog-2026-12-10T18-00-50-920321-*): 18 件を DOI で同定し, blog-lectures と verification identity で登録した. 出版版の書誌で引く (oster2019unobservable は 2019, sivula2025uncertainty は Bayesian Analysis 2025). 本文の PDF があるのは 9 件 (pearl1995causal と lange1989robust は technical report 版, cinelli2020making は受理版, vehtari2017practical, piironen2017comparison, sivula2025uncertainty, burkner2020approximate は arXiv 版で, 頁は出版版と違う. menkveld2024nonstandard と bell2015explaining は出版版). 無いのは 9 件で, delgiudice2021traveler と barr2013random は OA なのでブラウザで取れる見込み. 有料は oster2019unobservable, gelman2006difference, steegen2016increasing, simonsohn2020specification, angrist2010credibility, mundlak1978pooling, hausman1978specification (大学図書館での手配の候補). 林・黒木の記事は hayashi2016backdoor (pp.28-48). 引く前に `scripts/make_lecture_bib.sh` で bib を作り直す. 段 3 の multiverse と specification curve の 2 件は本文が無いので, 本文を手配するまで書かない. 以下は依頼時の記録: 2026-12-10 に papers へ取り込みを頼んだ (handoff `haskell-blog-2026-12-10T18-00-50-920321-回帰分析の目的別の全体像の計画で引く文献を-blog-lectures-で登録す`. 未登録の 18 件, 既存の 3 件への blog-lectures の付与, 林・黒木の記事). 各段の執筆の前に, その段で引く文献の本文を照合する.
 - **段 1 全体像** (2026-12-11 land と公開. main 858b56bb, tag `landed/reg-purpose-overview-s1`. 記録は節「段 1 の受入」): 新しいブロック, reg-intro の短縮, リンクの付け替え, 分岐図, field.yaml, dsproj.yaml. 段 2 以降で作る節へのリンクはその段で足す (まだ無い ID を指さない).
 - **段 2 因果**: reg-causal (介入の定義, バックドア基準と選ばれ方の例, 構造の根拠, 感度分析の方法の名前, 3 条件と関連にとどめる場合).
+  - 2026-12-11 着手 (本人「2 つとも始める」. 歴史の段落と並行). 文献の照合 (Claude): pearl1995causal は text 層が Type 3 font で壊れているので頁画像で §3.1 Definition 3.1 と Theorem 3.3 を確かめた. cinelli2020making は要旨, §1, §4.3, §4.4, §5.1, §6.3. hayashi2016backdoor は pp.42-46 (capture 0344-0348). hernan2020causal は §3.4, Fine Point 3.3, 第 6 章の冒頭, Fine Point 6.3, §7.1-7.3, §7.6, 第 8 章の冒頭と §8.1 を足した. 4 件の verification の記録は papers へ依頼 (handoff `haskell-blog-2026-12-11T12-07-38-913449`). oster2019unobservable は本文が無いので, Cinelli と Hazlett §6.3 の説明として書き, Oster は書誌だけで引く (2026-11-20 の本人裁定の範囲. 引用の検査は未照合の警告を出す). bib は make_lecture_bib.sh で作り直した (99c1f3c4). 下書きは codex (Sol) の clone `ea-codex-reg-causal-s2`, branch `codex/reg-causal-s2`. brief の新しい ID: `#backdoor-criterion`, `#structure-evidence`, (節にするなら) `#causal-claim-steps`.
 - **段 3 モデル選択**: reg-selection-more (向きの確からしさと説明力, multiverse, 計量経済学の標準) と reg-selection の 1 文. 段 2 と段 3 は file が重ならないので並行できる.
 - **段 4 パネル**: Q2 で決定. reg-selection-more の小節 1 つなので段 3 にまとめる. 推定の手法はパネルデータの計画が持つ.
 - **段 5 ベイズの境界**: Q3 で決定. ベイズの分野に新しいブロックを足す (位置は bayes-results の後の案).
