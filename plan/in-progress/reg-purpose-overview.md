@@ -189,7 +189,13 @@ reg-intro の短縮とリンクの付け替えは, 全体像のブロックを�
 - **reg-intro は単独で読めること (受入条件)**: requires を足さず, dsp に入れるかも未定のため. 残す段落が移す部分を指す箇所 (囲みの「表の (a) のように」, 外挿の段落の「節の初めに挙げた 4 つの用途」, 「推測」にあたりますの文) を直す. 架空の学生の記録の導入と 3 目的の名前の定義は, 図 3 枚と REG-INTRO-1 が使うので reg-intro に 1〜2 文で残す.
 - **brief**: 新規に書き起こさせず, reg-intro から移す段落を原文のまま土台にして前方参照の規則に合わせて直させる. (a)(b)(c) と「回帰分析の目的」のリンクの付け替えは, 計画の行番号でなく grep で拾わせる. 隔離の base は HEAD (main に未 push の commit 14 件).
 - **分岐図**: 節「目的を分ける問い」の 4 つの問いが受入で固まってから描く (skill figure-codex-svg).
-- **プレビュー**: `open: false` のブロックは build で draft として出力される (src/BlockViews.hs の draft の field). 手元の build で表示を確かめてから本人に出す.
+- **プレビュー (2026-12-11 に訂正)**: `open: false` のブロックは本文を描かず, 「準備中」の placeholder だけのページになる (src/BlockSite.hs:111 で本文が空, src/BlockViews.hs:239 で placeholder). 閉じたままではプレビューで読めない. そこで codex の clone の branch では `open: true` で書き, clone で build したページを本人に見せる. 本人が読むまで main へ land しないので, 公開は防げる. 設計の「`open: false` (本人が読んでから開く)」は, この隔離で置き換える.
+- **段 1 の範囲で決めたこと (2026-12-11)**:
+  - reg-selection `#model-selection` の表の「GPA についての問い」の列は, 段 1 では変えない (dsp の必修のページなので変更を小さくする. 段 3 の reg-selection の 1 文と同じ commit で見直す).
+  - num-correlation の「A によって B を説明するという関係は, 回帰分析で扱います」は, 回帰分析そのものを指す文なので reg-intro へのリンクのまま残す.
+  - 全体像の「ベイズでの対応」の囲みは段 1 では置かない (LOO と t 分布の尤度は段 5 の語なので). 不確かさの行に事後分布の区間を 1 句だけ書く.
+  - 引用は reg-intro の本文が既に述べている主張だけにする (照合済みの範囲). 新しい主張を文献に帰さない.
+  - 分岐図の位置には仮の HTML コメントを置かせ, 受入の後に図で置き換える.
 - **受入の検査**: stack exec main build, check_local_refs, check_reg_old_anchors, check_citations, prose_lint, 触れた節の逆アウトライン.
 
 ## 文献 (2026-12-10 に論文 DB を確かめた)
