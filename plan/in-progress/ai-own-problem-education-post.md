@@ -4,8 +4,8 @@ status: in-progress
 created: 2026-12-11
 updated: 2026-12-11
 priority: medium
-next_actor: agent
-next_action: "文献の照合は McKinsey を除き完了. skill writing-style を発動して下書きを _scratch/ai-own-problem-education-post/draft.md に書き, 本人に見せる. McKinsey は本人が記事を PDF に書き出せば照合し, 無ければ 2 節の該当の項を削る"
+next_actor: user
+next_action: "下書き (_scratch/ai-own-problem-education-post/draft.md) を本人が読む. 直しを反映した後, 別ベンダの reviewer (codex) に通し, posts/ へ置く. push は本人の承認後"
 ---
 
 # ブログ記事: 学生が AI に追いつけない前提で, 何を教育とするか
@@ -115,7 +115,7 @@ agent の問い: (1) 結果で成否を判定できないところでは理解�
 
 1. [x] grill-me で読者と論点を聞き取る.
 2. [ ] 引用する数字と文献の元の資料を確かめる (素材 1, 4, 6). 2026-12-11 に codex が一次資料と照合した (結果は台帳). 残り: 記事に引く文献の本文を lit-verify の手順で確かめる.
-3. [ ] 構成案と下書き (`_scratch/` に置く. writing-style を適用).
+3. [x] 構成案と下書き (`_scratch/` に置く. writing-style を適用).
 4. [ ] 本人のレビュー, 別ベンダの reviewer, 公開 (push は本人の承認後).
 5. [ ] ゼミのページとデータサイエンスプロジェクトの講義資料へ反映する (それぞれの計画で扱う).
 
@@ -135,3 +135,4 @@ agent の問い: (1) 結果で成否を判定できないところでは理解�
 - 2026-12-11: 未照合の 6 本の扱いを AUQ で問うた. 本人「3で今ページをsafariで開いて下さい.」(PDF を入手してから書く). 6 本のページを Safari で開いた. Bastani ら 2025 の DOI (10.1073/pnas.2422633122) は agent の記憶によるもので, 開いたページで本人が確かめる.
 - 2026-12-11: 本人が 3 本の PDF を入手した (残りは有料). agent が本文と照合し, 3 本とも一致: Bastani ら 2025 (PNAS. トルコの高校, 約 1,000 人, GPT Base は AI なしの試験で 17% 低下, GPT Tutor ではほぼ消える. 訂正の告知がある論文で, 訂正の内容は未確認), Sala・Gobet 2017 (要旨の結論 "far transfer of learning rarely occurs", 26(6) 515-520), Yu ら 2024 (140 人, 15 課題, 経験年数などは AI 支援の効果を安定して予測しない). codex の 1 回目の調査が開いた配布元に pubs.rsna.org, nature.com, pnas.org, mckinsey.com, psycnet は無く, この 5 本の記述は検索結果の要約か公開の要旨に基づくと見られる (Scherer は研究機関の要旨のページを引いている).
 - 2026-12-11: 残りの 3 本の扱いを AUQ で問うた. 裁定「要旨で言える範囲だけ引く」. Dratsch ら 2023 の要旨を NCBI の公式 API (PMID 37129490) で確かめた: 27 人, 50 枚, 正しく判定できた割合は助言が正しいとき / 誤りのときで, 経験の浅い群 79.7% / 19.8%, 中間 81.3% / 24.8%, 経験の豊富な群 82.3% / 45.5%. 結論は 3 群とも automation bias に陥りやすい. Scherer ら 2019 の要旨を研究機関のページで確かめた (105 研究, 539 効果量, g = 0.49 / 0.75 / 0.47). Bastani らの訂正 (PNAS 122(34) e2518204122) は著者の所属の誤記だけで, 数字と結論は変わらない.
+- 2026-12-11: 下書きを `_scratch/ai-own-problem-education-post/draft.md` に書いた (約 1 万 2 千字, である調). 構成案からの変更: McKinsey の項は未照合なので入れていない. 面接で AI を認める企業の話は agent が本文を確かめていないので入れていない. 構成案の 6 節 (個人から社会へ) は 4 節に入れ, 8 節を「理解を求める理由」と「教育と呼べるのか」に分けた. Rancière は本の内容を説明せず, 本人の印象とこれから読むことだけを書いた.
