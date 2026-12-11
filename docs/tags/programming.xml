@@ -13,20 +13,32 @@
     <title>共通資料 LaTeX による原稿作成</title>
     <link>/lectures/latex.html</link>
     <description><![CDATA[<p>本資料は複数の講義で共通に使う資料です. 学会発表の原稿を LaTeX で書き, GitHub の private リポジトリで教員と共有するまでを扱います. 原稿の様式には, 計測自動制御学会 (SICE) のシステム・情報部門 学術講演会 (SSI) のテンプレートを使います.</p>
-<p>前提として<a href="setup.html">共通資料 プログラミング用の設定</a>で VSCode を, <a href="git.html">共通資料 バージョン管理とGitHub</a>で git と GitHub CLI を導入しておいてください.</p>
+<p>前提として<a href="setup.html">共通資料 プログラミング用の設定</a>で VSCode を, <a href="git.html">共通資料 バージョン管理とGitHub</a>で git と GitHub CLI を導入しておいてください. TeX Live のインストールには数時間かかることがあるので, この資料を使う回の前の週に始めておいてください (<a href="#tex-live-のインストール">TeX Live のインストール</a>).</p>
+<p>TeX Live の導入とビルドの設定は, コーディングエージェントに「LaTeX の環境を作って」と頼んでも行えます. それでも本資料では一度は手で行い, 設定ファイルの中身を読みます. 投稿先が変わって設定を変えるときに, エージェントが加えた変更を読んで, 正しいかを自分で判断できるようにするためです.</p>
 <div class="warn">
 <p><strong>この資料の情報は, 短い期間で古くなります.</strong> TeX Live の版, 学会のテンプレートの配布場所, VSCode の拡張機能の画面は変わります. 資料と実際の画面が食い違ったら, 配布元の最新の情報を確かめてください.</p>
 </div>
 <h1 id="latex-で原稿を書く理由">LaTeX で原稿を書く理由</h1>
-<p>LaTeX は, 文章と書式の指示を書いたテキストファイルから PDF を組版する仕組みです. Word と比べると, 原稿をテキストで書くことで次の 3 つができます.</p>
+<p>LaTeX は, テキストファイルに書いた原稿から PDF を組版する仕組みです. 原稿は, 役割の違う 3 種類のファイルに分かれます. 次の図は, それぞれのファイルが受け持つ内容と, ビルド (ファイルから PDF を作る処理) の流れを示す模式図です.</p>
+<figure>
+<img src="/images/common/latex/file-roles.png" class="wide" alt="LaTeX の原稿を作るファイルの役割. 様式 (.cls, .sty, .bst), 本文 (.tex), 文献 (.bib) の 3 種類をビルドすると PDF ができる. 本文は \cite で文献を引く" />
+<figcaption aria-hidden="true">LaTeX の原稿を作るファイルの役割. 様式 (.cls, .sty, .bst), 本文 (.tex), 文献 (.bib) の 3 種類をビルドすると PDF ができる. 本文は \cite で文献を引く</figcaption>
+</figure>
 <ul>
-<li><strong>差分を読める</strong>: 原稿がテキストなので, git で何を書き換えたかを行単位で確認できます. 教員の添削も差分として残ります.</li>
-<li><strong>番号と参照を自動で振れる</strong>: 図, 表, 数式, 参考文献の番号は LaTeX が振ります. 図を 1 枚足しても, 本文中の「Fig. 2」を手で直す必要はありません.</li>
-<li><strong>学会の様式に合わせられる</strong>: 多くの学会が LaTeX のテンプレートを配布しています. 余白や文字の大きさはテンプレートが決めるので, 書き手は中身に集中できます.</li>
+<li><strong>様式</strong>: 余白, 文字の大きさ, 題目や参考文献の書式を決めるファイルです. 論文の基本の書式を決める<strong>クラスファイル</strong> (<code>.cls</code>) に, 学会ごとの設定を書いた<strong>スタイルファイル</strong> (<code>.sty</code>) を重ねます. 参考文献の一覧の書式は <code>.bst</code> で決めます. 多くの学会がこれらを配布しています.</li>
+<li><strong>本文</strong>: 書き手が書く <code>.tex</code> のファイルです. 文章と, 「ここに図を置く」「ここで文献を引く」という指示だけを書き, 見た目は書きません.</li>
+<li><strong>文献</strong>: 引用する文献の書誌 (著者, 題名, 年など) を 1 件ずつ書く <code>.bib</code> のファイルです. 本文からは <code>\cite{名前}</code> で引きます.</li>
 </ul>
-<p>LaTeX の原稿 (<code>.tex</code>) から PDF ができるまでには, 2 つのプログラムを順に動かします. 本資料では日本語に対応した <strong>pLaTeX</strong> で原稿を組版して <code>.dvi</code> という中間ファイルを作り, <strong>dvipdfmx</strong> で <code>.dvi</code> を PDF に変換します. SSI のテンプレートは pLaTeX 用に作られているので, それに合わせます.</p>
+<p>見た目を様式のファイルに分けてあるので, 投稿先を変えるときは様式のファイルを替えれば, 本文はそのままで全体の体裁が変わります. このほかに, Word と比べて次の 4 つの利点があります.</p>
+<ul>
+<li><strong>差分を読める</strong>: 原稿がテキストなので, git で何を書き換えたかを行単位で確認でき, 前の版にも戻せます. 教員の添削も差分として残ります.</li>
+<li><strong>エージェントに編集させやすい</strong>: Word の <code>.docx</code> は, 段落ごとに書式の指定を含む XML のファイルをまとめたものです. エージェントに編集させると, 読む量が増え, 文章の変更と書式の変更が混ざります. LaTeX の本文は文章と最小限の指示だけなので, 読む量が少なく, 変更を差分で確かめられます.</li>
+<li><strong>番号と参照を自動で振れる</strong>: 図, 表, 数式, 参考文献の番号は LaTeX が振ります. 図を 1 枚足しても, 本文中の「Fig. 2」を手で直す必要はありません. 参考文献の番号と一覧の書式も, <code>.bib</code> の書誌から作られます.</li>
+<li><strong>数式をきれいに組める</strong>: LaTeX の元になった TeX は, 数式を美しく組版するために作られました. そのため, 数式を多く使う理工系や情報系の論文は, LaTeX で書くのが一般的です.</li>
+</ul>
+<p>図のビルドの箱にある 3 つのプログラムが, 原稿から PDF を作ります. 日本語を扱えるプログラムの組み合わせは複数あり (pLaTeX, upLaTeX, LuaLaTeX など), どれを使うかで設定が変わるため, 環境を作るときに迷いやすいところです. 本資料では日本語に対応した <strong>pLaTeX</strong> で原稿を組版して <code>.dvi</code> という中間ファイルを作り, <strong>dvipdfmx</strong> で <code>.dvi</code> を PDF に変換します. 参考文献の一覧は, <strong>pbibtex</strong> が <code>.bib</code> の書誌と <code>.bst</code> の書式から作ります. SSI のテンプレートは pLaTeX 用に作られているので, それに合わせます.</p>
 <pre class="text"><code>paper.tex  --(platex)--&gt;  paper.dvi  --(dvipdfmx)--&gt;  paper.pdf</code></pre>
-<p>図や数式の番号を確定させるには pLaTeX を 2 回以上動かす必要があります. この手順は <strong>latexmk</strong> というプログラムが必要な回数だけ自動で繰り返すので, 書き手が回数を数える必要はありません.</p>
+<p>図や数式の番号を確定させるには, pLaTeX を 2 回以上動かし, 間に pbibtex も動かす必要があります. この手順は <strong>latexmk</strong> というプログラムが必要な順に必要な回数だけ自動で動かすので, 書き手が回数を数える必要はありません.</p>
 <h1 id="tex-live-のインストール">TeX Live のインストール</h1>
 <p><strong>TeX Live</strong> は, pLaTeX, dvipdfmx, latexmk と日本語のフォントをまとめた配布です. 容量が約 10 GB あり, インストールには数時間かかることがあります. 時間に余裕のあるときに, 電源とネットワークにつないだ状態で始めてください.</p>
 <h2 id="macos">macOS</h2>
@@ -108,46 +120,71 @@
 ├── SICE-SSI.sty
 ├── figure/
 │   └── count.png
+├── literature/
+│   ├── README.md
+│   └── TEMPLATE.md
 ├── paper.tex
 ├── references.bib
-└── sice-ssi.bst</code></pre>
+├── sice-ssi.bst
+└── tools/
+    └── check_refs.py</code></pre>
+<p>ファイルを, <a href="#latex-で原稿を書く理由">LaTeX で原稿を書く理由</a>の図の区分の順に並べると, 次のようになります.</p>
 <table>
 <colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
 </colgroup>
 <thead>
 <tr class="header">
+<th>区分</th>
 <th>ファイル</th>
 <th>内容</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
+<td>様式</td>
+<td><code>SICE-SSI.sty</code></td>
+<td>余白, 文字の大きさ, 題目の書式などを決める SSI の様式のファイル. 配布元のまま. クラスファイルには TeX Live に入っている <code>jarticle</code> を使う</td>
+</tr>
+<tr class="even">
+<td>様式</td>
+<td><code>sice-ssi.bst</code></td>
+<td>参考文献を SSI の推奨する形式に整える設定</td>
+</tr>
+<tr class="odd">
+<td>本文</td>
 <td><code>paper.tex</code></td>
 <td>原稿. はじめは見本の骨組みが書いてあり, これを書き換えて自分の原稿にする</td>
 </tr>
 <tr class="even">
-<td><code>references.bib</code></td>
-<td>参考文献の一覧 (<a href="#参考文献">参考文献</a>)</td>
-</tr>
-<tr class="odd">
+<td>本文</td>
 <td><code>figure/</code></td>
 <td>原稿に載せる図を置くディレクトリ. 見本の図が 1 枚入っている</td>
 </tr>
+<tr class="odd">
+<td>文献</td>
+<td><code>references.bib</code></td>
+<td>参考文献の書誌の一覧 (<a href="#references.bib-に書誌を書く">references.bib に書誌を書く</a>)</td>
+</tr>
 <tr class="even">
-<td><code>SICE-SSI.sty</code></td>
-<td>余白, 文字の大きさ, 題目の書式などを決める SSI の様式のファイル. 配布元のまま</td>
+<td>文献</td>
+<td><code>literature/</code></td>
+<td>文献の本文の PDF と, 本文を読んで確かめた記録を置くディレクトリ (<a href="#参考文献を集めて管理する">参考文献を集めて管理する</a>)</td>
 </tr>
 <tr class="odd">
-<td><code>sice-ssi.bst</code></td>
-<td>参考文献を SSI の推奨する形式に整える設定</td>
+<td>文献</td>
+<td><code>tools/check_refs.py</code></td>
+<td>引用した文献ごとに, 本文と確かめた記録がそろっているかを検査するプログラム (<a href="#検査のプログラムで確かめる">検査のプログラムで確かめる</a>)</td>
 </tr>
 <tr class="even">
+<td>設定</td>
 <td><code>.latexmkrc</code>, <code>.vscode/settings.json</code></td>
 <td>保存したら pLaTeX でビルドする設定 (<a href="#ビルドの設定ファイル">ビルドの設定ファイル</a>)</td>
 </tr>
 <tr class="odd">
+<td>設定</td>
 <td><code>.gitignore</code></td>
 <td>記録の対象から外すファイルの指定 (<a href="#記録するもの">記録するもの</a>)</td>
 </tr>
@@ -155,10 +192,11 @@
 </table>
 <p>SSI の様式そのもの (<code>SICE-SSI.sty</code>) は, 大会のページの発表要領で配布されています. 2026 年の大会では<a href="https://www.sice.or.jp/org/SSI2026/presentation.html">SSI2026 の発表要領</a>にあり, 原稿の分量などの決まりもそこに書かれています. 投稿の前に, その年の発表要領を読んでください.</p>
 <h2 id="ssi-の配布版から変えたところ">SSI の配布版から変えたところ</h2>
-<p>SSI の配布する見本 (<code>sample.tex</code>) から, 次の 3 点を変えてあります.</p>
+<p>SSI の配布する見本 (<code>sample.tex</code>) から, 次の 4 点を変えてあります.</p>
 <p><strong>図を読み込む指定</strong>. 配布版は, 図を読み込むパッケージを <code>\usepackage[dvips]{graphicx}</code> と指定しています. <code>dvips</code> は, <code>.dvi</code> を PDF でなく PostScript という形式に変換するプログラムです. この指定のまま Python で作った PNG の図を読み込むと, 図の大きさを読み取れず, <code>Cannot determine size of graphic</code> というエラーでビルドが止まります. 本資料では dvipdfmx で PDF を作るので, テンプレートでは <code>\usepackage[dvipdfmx]{graphicx}</code> に変えてあります. 他の学会のテンプレートを使うときも, この指定を確かめてください.</p>
 <p><strong>参考文献</strong>. 配布版は参考文献を原稿の末尾に手で書く方式です. テンプレートでは, 文献の情報を <code>references.bib</code> にまとめて書き, 番号と書式は自動で整える方式に変えてあります. 書式を決める <code>sice-ssi.bst</code> は, 配布版の見本が推奨する形式に合わせて作ったものです.</p>
 <p><strong>ビルドと記録の設定</strong>. <code>.latexmkrc</code>, <code>.vscode/settings.json</code>, <code>.gitignore</code> を加えてあります. 中身は次の節で説明します.</p>
+<p><strong>文献の管理</strong>. 文献の本文と, 本文を読んで確かめた記録を置く <code>literature/</code> と, それを検査するプログラム <code>tools/check_refs.py</code> を加えてあります. 使い方は<a href="#参考文献を集めて管理する">参考文献を集めて管理する</a>で説明します.</p>
 <h2 id="ビルドの設定ファイル">ビルドの設定ファイル</h2>
 <p>ビルドの設定は 2 つのファイルにあります. どちらもリポジトリに記録されているので, 教員が clone したときも同じ設定でビルドできます.</p>
 <p>1 つ目は, latexmk の設定ファイル <code>.latexmkrc</code> です. ファイル名は <code>.</code> から始まります.</p>
@@ -267,6 +305,7 @@
 <figcaption aria-hidden="true">骨組みをビルドした結果. 題目からキーワードまでが 1 段組, 本文と参考文献が 2 段組になり, 図, 表, 数式, 脚注, 参考文献に番号が振られている</figcaption>
 </figure>
 <p>LaTeX の原稿は, <code>\</code> で始まる<strong>コマンド</strong>と, <code>\begin{...}</code> から <code>\end{...}</code> までで範囲を指定する<strong>環境</strong>で書式を指示します. <code>\begin{document}</code> より前を<strong>プリアンブル</strong>といい, 使う様式とパッケージを宣言します. 骨組みの 1〜5 行目は, <code>jarticle</code> (日本語の論文の基本の書式) に SSI の様式 <code>SICE-SSI</code> を重ね, 図を読み込む <code>graphicx</code>, 数式を書く <code>amsmath</code>, 参考文献の URL を書く <code>url</code> を使う宣言です.</p>
+<p>本文の <code>\cite{...}</code> は文献を引く指示です. 引く文献の集め方と書誌の書き方は, <a href="#参考文献を集めて管理する">参考文献を集めて管理する</a>で扱います.</p>
 <div class="note">
 <p>SSI の見本は, 句読点に全角の「，」と「．」を使っています. 骨組みもそれに合わせています. どちらに揃えるかは, 投稿先の見本と共著者の指示に従ってください.</p>
 </div>
@@ -316,8 +355,62 @@
 <span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>  <span class="kw">\end</span>{<span class="ex">tabular</span>}</span>
 <span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a><span class="kw">\end</span>{<span class="ex">table</span>}</span></code></pre></div>
 <p>表の説明文は表の上に置くので, <code>\caption</code> を <code>tabular</code> より前に書きます. 本文からは <code>Table~\ref{tab:data}</code> で参照します.</p>
-<h2 id="参考文献">参考文献</h2>
-<p>参考文献は, 文献の情報を <code>references.bib</code> に 1 件ずつ書き, 本文からは <code>\cite{名前}</code> で引用します. 番号と書式は, ビルドのときに自動で整います. 次がテンプレートの <code>references.bib</code> です.</p>
+<h2 id="脚注">脚注</h2>
+<p><code>\footnote{...}</code> を書いた位置に番号が入り, 内容は段の下に置かれます. 題目に付ける注 (他の学会で発表済みであることの断り書きなど) は, <code>\title</code> の中で <code>\thanks{...}</code> を使います.</p>
+<h2 id="エラーが出たとき">エラーが出たとき</h2>
+<p>ビルドに失敗すると, 「問題」(Problems) の欄にエラーの内容と行番号が出ます. 行番号の位置か, その少し前に原因があります. 初めのうちによく出るエラーと警告は次の 4 つです.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>エラーの表示</th>
+<th>よくある原因</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Undefined control sequence</code></td>
+<td>コマンドの綴りの誤り, またはそのコマンドを含むパッケージを <code>\usepackage</code> していない</td>
+</tr>
+<tr class="even">
+<td><code>Missing $ inserted</code></td>
+<td><code>_</code> や <code>^</code> を <code>$</code> の外で使った. 文中で記号として書くときは <code>\_</code> と書く</td>
+</tr>
+<tr class="odd">
+<td><code>File 'figure/count.png' not found</code></td>
+<td>図のファイルの名前か置き場所の誤り. <code>.tex</code> からの相対パスで書く</td>
+</tr>
+<tr class="even">
+<td><code>Citation 'tanaka2020' on page 1 undefined</code></td>
+<td><code>\cite</code> の名前が <code>references.bib</code> の文献の名前と一致しない, または <code>references.bib</code> を保存していない</td>
+</tr>
+</tbody>
+</table>
+<p><code>%</code> から行末まではコメントとして無視されます. 本文で <code>%</code> を記号として書くときは <code>\%</code> と書きます.</p>
+<p>PDF の参照が <code>??</code> と表示される場合は, 番号がまだ確定していません. もう一度保存すると latexmk が組版を繰り返し, 番号が入ります. それでも <code>??</code> のままなら, <code>\label</code> と <code>\ref</code> の名前が一致しているかを確認します.</p>
+<h1 id="参考文献を集めて管理する">参考文献を集めて管理する</h1>
+<p>論文の主張は, 先行研究の文献か, 自分の分析の結果を根拠にします. 文献を根拠にできるのは, その文献に実際に書かれている内容だけです. 本節では, 文献の本文を集めてから原稿で引用するまでを, テンプレートのファイルに沿って扱います.</p>
+<h2 id="文献を使うときの-3-つの決まり">文献を使うときの 3 つの決まり</h2>
+<p>本資料では, 文献を次の 3 つの決まりで扱います.</p>
+<ol type="1">
+<li><strong>本文を手元に保存した文献だけを使う</strong>: 文献の本文の PDF を, リポジトリの <code>literature/</code> に保存します.</li>
+<li><strong>保存した文献の書誌を <code>references.bib</code> に書く</strong>: 本文からは, そこに書いた名前で引用します.</li>
+<li><strong>引用する前に本文を読み, 引く主張が書かれていることを確かめる</strong>: 該当する箇所をエージェントに探させても構いませんが, 示された箇所は自分で開いて確かめます. 確かめたことを <code>literature/</code> に記録します.</li>
+</ol>
+<p>1 つ目の決まりは, エージェントに文献を調べさせるときのためのものです. 論文を公開しているサイトの多くは, AI のプログラムからの読み込みを止めています. そのためエージェントが読めるのは, 検索結果に出る題名や要旨 (論文の冒頭の短い要約) だけのことがよくあります. それでもエージェントは, 本文を読んだかのように内容を書くことがあります. その内容は記憶や推測から作られているので, 文献に書かれていない主張を文献のものとして書くことになります. 書かれていない内容を文献の主張として論文に載せれば, 意図していなくても捏造です. 本文を保存した文献だけを使うと決めておけば, 本文を読める状態にあったかどうかを, ファイルの有無で確かめられます.</p>
+<p>文献の探し方と, 文献が実在するかの確かめ方は, データサイエンスプロジェクトの<a href="/courses/dsproj/llm.html#literature">先行研究を探し, 本文を確かめる</a>にあります.</p>
+<h2 id="文献の本文を保存する">文献の本文を保存する</h2>
+<p>文献の PDF は, <code>literature/&lt;名前&gt;.pdf</code> というファイル名で保存します. <code>&lt;名前&gt;</code> は, <code>references.bib</code> に書く文献の名前 (<code>\cite{...}</code> に書く名前) と同じにします (例: <code>tanaka2020.pdf</code>). 名前をそろえておくと, 文献ごとに本文があるかを, プログラムで確かめられます (<a href="#検査のプログラムで確かめる">検査のプログラムで確かめる</a>). 名前はファイル名にもなるので, 英数字だけで付けます. 検索サイトから写した書誌の名前に <code>:</code> などが入っていたら, 書き換えます.</p>
+<p>PDF は, 論文を公開している出版社や学会のサイト, J-STAGE, 大学の図書館のサービスから, 自分のブラウザでダウンロードします. エージェントはこれらのサイトから読み込めないことが多いので, ダウンロードは人が行い, 保存した PDF をエージェントに読ませます. 本文を入手できない文献は引用しません.</p>
+<p><code>literature/</code> の PDF は, git の記録の対象から外してあります (<code>.gitignore</code> の <code>literature/*.pdf</code>). 論文の PDF をリポジトリに記録すると, 他人の著作物を配り直すことになり, リポジトリの容量も増えるためです. 教員は, <a href="#本文を確かめた記録を書く">本文を確かめた記録を書く</a>で書く記録の書誌から本文をたどります.</p>
+<div class="note">
+<p>テンプレートに <code>literature/</code> と <code>tools/</code> が加わる前に原稿のリポジトリを作った場合は, <a href="https://github.com/yakagika/ssi-paper-template">テンプレートリポジトリ</a>のページから <code>literature/README.md</code>, <code>literature/TEMPLATE.md</code>, <code>tools/check_refs.py</code> を開いてダウンロードし, 自分のリポジトリの同じ場所に置きます. <code>.gitignore</code> の末尾には <code>literature/*.pdf</code> の 1 行を足します. 置いたら, 教員の手元にも検査のプログラムが届くように, <code>git add .gitignore tools/ literature/</code> で記録して commit します.</p>
+</div>
+<h2 id="references.bib-に書誌を書く">references.bib に書誌を書く</h2>
+<p>文献の書誌は <code>references.bib</code> に 1 件ずつ書きます. 本文の番号と参考文献の一覧の書式は, ビルドのときに自動で整います. 次がテンプレートの <code>references.bib</code> です.</p>
 <div class="sourceCode" id="cb13"><pre class="sourceCode bibtex"><code class="sourceCode bibtex"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="va">@article</span>{<span class="ot">tanaka2020</span>,</span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">author</span>  = {田中 一郎},</span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">title</span>   = {大学図書館の利用実態},</span>
@@ -393,7 +486,20 @@
 <li><strong>ページ</strong>: <code>45--56</code> のように <code>-</code> を 2 つ続けます. 書式の指定により <code>45/56</code> と表示されます</li>
 <li><strong>Web のページ</strong>: <code>url</code> にアドレスを, <code>note</code> に参照した日を書きます</li>
 </ul>
-<p>原稿の側では, 参考文献を置く位置 (本文の最後) に次の 4 行を書きます.</p>
+<p>論文の検索サイト (Google Scholar, CiNii Research など) では, 文献の情報を BibTeX の形式で書き出せます. 書き出したものを <code>references.bib</code> に貼り付け, <code>名前</code> を分かりやすいものに変えて使えます. ただし書き出した情報は, 項目が欠けていたり, 日本語の著者名が崩れていたりすることがあります. ビルドした PDF で, 著者, 題目, 巻, ページ, 年を元の文献と見比べてください.</p>
+<p>保存した PDF から, エージェントに書誌を書かせても構いません. ただし, 著者名, 巻, ページ, 年を誤ることがあり, 書誌の誤りはそのまま引用の誤りになります. 書かせた書誌は, PDF の冒頭の書誌の欄と見比べて確かめます. DOI (論文ごとに振られた識別子) が分かる文献は, 書誌を返すサービス (Crossref の API など) から書誌を取り出して照らし合わせることもできます.</p>
+<h2 id="本文を確かめた記録を書く">本文を確かめた記録を書く</h2>
+<p><code>\cite</code> で引く前に, 文献ごとに <code>literature/&lt;名前&gt;.md</code> に記録を書きます. <code>literature/TEMPLATE.md</code> を写して名前を変え, 括弧の欄をすべて書き換えます. 欄は次の 5 つです.</p>
+<ul>
+<li><strong>書誌</strong>: 著者, 年, 題名, 掲載誌か書名, DOI か URL</li>
+<li><strong>読んだ箇所</strong>: 節の名前かページ. 少なくとも序論と結論, 引用したい主張が書かれた節を読みます</li>
+<li><strong>内容の要約</strong>: 1〜3 文</li>
+<li><strong>原稿のどこで, 何の根拠として引用するか</strong>: 例えば「はじめにの 2 段落目で, 貸出の期間が分野で異なることの根拠」</li>
+<li><strong>確かめた人と日付</strong>: エージェントに該当箇所を探させたときも, 示された箇所を自分で開いて確かめ, そのことを書きます</li>
+</ul>
+<p>要旨だけを読んで引用してはいけない理由は, <a href="/courses/dsproj/llm.html#literature">先行研究を探し, 本文を確かめる</a>にあります. エージェントにこの記録を書かせる手順の例は, 共通資料の<a href="agent.html#skill-繰り返す手順を切り出す">skill: 繰り返す手順を切り出す</a>の 2 つ目の例 (文献の本文確認) です. その skill の例は記録のファイル名を著者と年にしていますが, このリポジトリでは <code>references.bib</code> の名前にそろえます.</p>
+<h2 id="本文から引用する">本文から引用する</h2>
+<p>記録を書いた文献は, 本文の中で, その文献に依拠する文の位置に <code>\cite{名前}</code> を書いて引用します. 骨組みの <code>paper.tex</code> では「借りる本の分野と期間が異なる」のように書いています. 参考文献の一覧を置く位置 (本文の最後) には, 次の 4 行を書きます.</p>
 <div class="sourceCode" id="cb14"><pre class="sourceCode latex"><code class="sourceCode latex"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">\small</span></span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="bu">\bibliographystyle</span>{<span class="ex">sice-ssi</span>}</span>
 <span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="bu">\bibliography</span>{<span class="ex">references</span>}</span>
@@ -405,44 +511,31 @@
 予稿集:   J. MacQueen: Some methods for classification ..., Proceedings of ..., 1, 281/297 (1967)
 Web:      計測自動制御学会 システム・情報部門：SSI2026 発表要領，https://...（2026 年 10 月 9 日参照）</code></pre>
 <p>巻の番号 (<code>12</code>, <code>1</code>) は太字で表示されます.</p>
-<p>論文の検索サイト (Google Scholar, CiNii Research など) では, 文献の情報を BibTeX の形式で書き出せます. 書き出したものを <code>references.bib</code> に貼り付け, <code>名前</code> を分かりやすいものに変えて使えます. ただし書き出した情報は, 項目が欠けていたり, 日本語の著者名が崩れていたりすることがあります. ビルドした PDF で, 著者, 題目, 巻, ページ, 年を元の文献と見比べてください.</p>
 <p><code>references.bib</code> を書き換えても PDF に反映されないときは, <code>paper.tex</code> を開いて保存し直します.</p>
-<h2 id="脚注">脚注</h2>
-<p><code>\footnote{...}</code> を書いた位置に番号が入り, 内容は段の下に置かれます. 題目に付ける注 (他の学会で発表済みであることの断り書きなど) は, <code>\title</code> の中で <code>\thanks{...}</code> を使います.</p>
-<h2 id="エラーが出たとき">エラーが出たとき</h2>
-<p>ビルドに失敗すると, 「問題」(Problems) の欄にエラーの内容と行番号が出ます. 行番号の位置か, その少し前に原因があります. 初めのうちによく出るエラーと警告は次の 4 つです.</p>
-<table>
-<colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>エラーの表示</th>
-<th>よくある原因</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>Undefined control sequence</code></td>
-<td>コマンドの綴りの誤り, またはそのコマンドを含むパッケージを <code>\usepackage</code> していない</td>
-</tr>
-<tr class="even">
-<td><code>Missing $ inserted</code></td>
-<td><code>_</code> や <code>^</code> を <code>$</code> の外で使った. 文中で記号として書くときは <code>\_</code> と書く</td>
-</tr>
-<tr class="odd">
-<td><code>File 'figure/count.png' not found</code></td>
-<td>図のファイルの名前か置き場所の誤り. <code>.tex</code> からの相対パスで書く</td>
-</tr>
-<tr class="even">
-<td><code>Citation 'tanaka2020' on page 1 undefined</code></td>
-<td><code>\cite</code> の名前が <code>references.bib</code> の文献の名前と一致しない, または <code>references.bib</code> を保存していない</td>
-</tr>
-</tbody>
-</table>
-<p><code>%</code> から行末まではコメントとして無視されます. 本文で <code>%</code> を記号として書くときは <code>\%</code> と書きます.</p>
-<p>PDF の参照が <code>??</code> と表示される場合は, 番号がまだ確定していません. もう一度保存すると latexmk が組版を繰り返し, 番号が入ります. それでも <code>??</code> のままなら, <code>\label</code> と <code>\ref</code> の名前が一致しているかを確認します.</p>
+<h2 id="検査のプログラムで確かめる">検査のプログラムで確かめる</h2>
+<p>3 つの決まりは, 書いておくだけでは守られないことがあります. 書き手が忘れることもあり, エージェントも, 会話で指示した決まりを次の session では守らないことがあります. そこで, テンプレートの <code>tools/check_refs.py</code> で機械的に確かめます. このプログラムは, 原稿 (<code>paper.tex</code> と, そこから <code>\input</code> で読み込むファイル) の <code>\cite</code> から文献の名前を集め, 名前ごとに次の 3 つを確かめます.</p>
+<ul>
+<li><code>references.bib</code> にその名前の文献がある</li>
+<li><code>literature/&lt;名前&gt;.pdf</code> があり, 空のファイルでない</li>
+<li><code>literature/&lt;名前&gt;.md</code> があり, 5 つの欄がすべて書かれていて, 書き換えていない括弧の欄が残っていない</li>
+</ul>
+<p>プログラムが確かめるのはファイルと欄がそろっているかまでで, 記録の内容が本文と合っているかは確かめられません. それは自分で本文と見比べます.</p>
+<p>リポジトリの一番上のディレクトリで次を実行します. Python の標準ライブラリだけを使うので, <a href="python1.html">共通資料 Python の環境構築</a>で入れた <code>uv</code> があれば動きます.</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run tools/check_refs.py</span></code></pre></div>
+<p>テンプレートの見本の原稿は, 本文も記録も無い文献を引いているので, そのままでは次のように表示されます.</p>
+<pre class="text"><code>NG tanaka2020
+   - literature/tanaka2020.pdf がありません (本文の PDF を保存してください)
+   - literature/tanaka2020.md がありません (literature/TEMPLATE.md を写して記録を書いてください)
+...
+引用した文献 3 件のうち, そろっていないもの 3 件</code></pre>
+<p>見本の引用を自分の文献に置き換え, 3 つがそろうと, 文献ごとに <code>OK</code> と表示されます. そろっていない文献があると, プログラムは終了コード 1 で終わります. 終了コードは, エージェントや hook がプログラムの成否を判定するのに使います.</p>
+<p>エージェントに原稿を書かせるときは, リポジトリの <code>AGENTS.md</code> に次のような決まりを書き足すと, 引用を加えるたびに検査を実行させられます.</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">## 文献</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>文献は literature/&lt;名前&gt;.pdf に本文が保存されたものだけを使う. PDF が無い文献は引用しない.</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>引用を加える前に本文を読み, literature/&lt;名前&gt;.md に記録を書く (literature/TEMPLATE.md を写す).</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>paper.tex に \cite を加えたら uv run tools/check_refs.py を実行し, NG が無いことを確かめてから作業を終える.</span></code></pre></div>
+<p><code>AGENTS.md</code> に書いた決まりも, エージェントが毎回守るとは限りません. 決まりを守らせる仕組みの強さの違いと, ファイルを書き換えるたびに検査を自動で実行する hook は, 共通資料の<a href="agent.html#決まりを守らせる仕組みの強さ">決まりを守らせる仕組みの強さ</a>で扱います. push の前には, 自分でも検査を実行します.</p>
 <h1 id="github-で教員と共有する">GitHub で教員と共有する</h1>
 <h2 id="記録するもの">記録するもの</h2>
 <p>リポジトリには, 原稿を組版し直すのに必要なファイルだけを記録します. テンプレートから作ったリポジトリには, 次のファイルがはじめから記録されています.</p>
@@ -467,28 +560,32 @@ Web:      計測自動制御学会 システム・情報部門：SSI2026 発表�
 <td>原稿が読み込む</td>
 </tr>
 <tr class="odd">
+<td><code>literature/</code> の記録 (<code>.md</code>) と <code>tools/check_refs.py</code></td>
+<td>文献の本文を確かめた記録と, その検査のプログラム</td>
+</tr>
+<tr class="even">
 <td><code>SICE-SSI.sty</code>, <code>sice-ssi.bst</code></td>
 <td>原稿と参考文献の様式</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>.latexmkrc</code>, <code>.vscode/settings.json</code></td>
 <td>誰が clone しても同じ設定でビルドするため</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>.gitignore</code></td>
 <td>誰が clone しても同じものを記録の対象から外すため</td>
 </tr>
 </tbody>
 </table>
 <p>組版した <code>paper.pdf</code> は記録しません. PDF は中身が文字でないので, git は行に分けて合わせられません. 教員と自分の両方が PDF を記録すると, 本文の別々の箇所を直していても, <code>git pull</code> のたびに PDF がコンフリクトになります. PDF は原稿からいつでも作り直せるので, 記録するのは原稿だけにし, PDF は各自の手元でビルドします.</p>
-<p>テンプレートの <code>.gitignore</code> は, <code>.aux</code>, <code>.log</code>, <code>.dvi</code>, <code>.bbl</code>, <code>.synctex.gz</code> などの中間ファイルと, リポジトリの一番上にある PDF (<code>paper.pdf</code>) を記録の対象から外します. PDF の指定は <code>/*.pdf</code> で, 先頭の <code>/</code> があるので <code>figure/</code> に置いた PDF の図は外れません. ビルドした後に <code>git status</code> を実行し, 中間ファイルと <code>paper.pdf</code> が出てこないことを確認してください.</p>
+<p>テンプレートの <code>.gitignore</code> は, <code>.aux</code>, <code>.log</code>, <code>.dvi</code>, <code>.bbl</code>, <code>.synctex.gz</code> などの中間ファイルと, リポジトリの一番上にある PDF (<code>paper.pdf</code>) を記録の対象から外します. PDF の指定は <code>/*.pdf</code> で, 先頭の <code>/</code> があるので <code>figure/</code> に置いた PDF の図は外れません. <code>literature/</code> の文献の PDF も, 同じ <code>.gitignore</code> の <code>literature/*.pdf</code> で外してあります (<a href="#文献の本文を保存する">文献の本文を保存する</a>). ビルドした後に <code>git status</code> を実行し, 中間ファイル, <code>paper.pdf</code>, 文献の PDF が出てこないことを確認してください.</p>
 <h2 id="記録して送る">記録して送る</h2>
 <p><a href="git.html">共通資料 バージョン管理とGitHub</a>の日常的に使うコマンドで, 原稿の変更を記録して送ります.</p>
-<div class="sourceCode" id="cb16"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> status</span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> diff paper.tex</span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add paper.tex references.bib figure/</span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">&quot;結果の節に貸出件数の図を加える&quot;</span></span>
-<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push</span></code></pre></div>
+<div class="sourceCode" id="cb19"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> status</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> diff paper.tex</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add paper.tex references.bib figure/ literature/</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">&quot;結果の節に貸出件数の図を加える&quot;</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push</span></code></pre></div>
 <p>変更の確認は <code>paper.tex</code> の差分で行い, 紙面はビルドした PDF を目で確かめます.</p>
 <h2 id="教員の添削を取り込む">教員の添削を取り込む</h2>
 <p>教員は, 原稿を手元に取り込んでビルドした PDF を読み, 原稿を直接直して commit することがあります. 教員が push した変更は <code>git pull</code> で手元に取り込み, 自分の変更と合わせます. <code>pull</code> と <code>merge</code> の使い方, 最初に一度だけ行う設定, コンフリクトの解決の手順は, <a href="git.html">共通資料 バージョン管理とGitHub</a>の<a href="git.html#pull-github-側の変更を取り込む">pull: GitHub 側の変更を取り込む</a>と<a href="git.html#merge-2-つの変更を合わせる">merge: 2 つの変更を合わせる</a>で扱います.</p>
@@ -515,7 +612,7 @@ Web:      計測自動制御学会 システム・情報部門：SSI2026 発表�
 <summary>
 回答例
 </summary>
-<p>5 で, 題目から参考文献までが 1 ページに収まり, 右の段の上端に図, 末尾に参考文献が 2 件入った PDF ができれば成功です.</p>
+<p>5 で, 題目から参考文献までが 1 ページに収まり, 右の段の上端に図, 末尾に参考文献が 3 件入った PDF ができれば成功です.</p>
 <p>テンプレートリポジトリを直接 clone すると, 送り先 (<code>origin</code>) が教員のテンプレートになります. 学生には書き込む権限がないので push が拒否され, 教員と原稿を共有できません. Use this template で作ったリポジトリは自分のものなので, それを clone すれば送り先も自分のリポジトリになります.</p>
 <p><code>dvips</code> の指定のままだと, PNG の図の大きさを読み取れず, <code>Cannot determine size of graphic</code> というエラーでビルドが止まります. 本資料は dvipdfmx で PDF を作るので, <code>graphicx</code> にもそれを伝えます.</p>
 </details>
@@ -530,14 +627,14 @@ Web:      計測自動制御学会 システム・情報部門：SSI2026 発表�
 <li>番号つきの数式を 1 つと, 本文からのその参照</li>
 <li>Python で作った図を 1 枚 (説明文は英語) と, 本文からのその参照</li>
 <li>表を 1 つと, 本文からのその参照</li>
-<li>参考文献を 2 件と, 本文からの引用</li>
+<li>本文からの参考文献の引用</li>
 </ul>
-<p>中身はまだ仮の文章で構いません. ビルドした PDF で, 図, 表, 数式, 参考文献の番号が <code>??</code> でなく数字になっていることを確認してください.</p>
+<p>中身はまだ仮の文章で構いません. 参考文献は, 見本の文献のまま引用して構いません. 自分の文献に置き換えるのは, 本文を確かめる手順を学んだ後の Exercise LATEX-4 です. ビルドした PDF で, 図, 表, 数式, 参考文献の番号が <code>??</code> でなく数字になっていることを確認してください.</p>
 <details class="protected" data-pass="yakagika">
 <summary>
 回答例
 </summary>
-<p><a href="#原稿の骨組み">原稿の骨組み</a>の <code>paper.tex</code> が 1 つの回答例です. 参考文献は <code>references.bib</code> に 2 件書き, 本文でそれぞれを <code>\cite</code> します. <code>references.bib</code> に書いても, 本文で引用しない文献は一覧に載りません.</p>
+<p><a href="#原稿の骨組み">原稿の骨組み</a>の <code>paper.tex</code> が 1 つの回答例です. 参考文献は <code>references.bib</code> の見本の文献を, 本文で <code>\cite</code> します. <code>references.bib</code> に書いても, 本文で引用しない文献は一覧に載りません.</p>
 <p>番号が <code>??</code> のまま残る場合は, <code>\label{...}</code> と <code>\ref{...}</code> (<code>\eqref{...}</code>, <code>\cite{...}</code>) の名前の綴りが一致しているかを確認します. <code>\label</code> は <code>\caption</code> より後に書きます. 前に書くと, 図や表でなく節の番号を指します.</p>
 </details>
 </section>
@@ -554,13 +651,38 @@ Web:      計測自動制御学会 システム・情報部門：SSI2026 発表�
 <summary>
 回答例
 </summary>
-<div class="sourceCode" id="cb17"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> status</span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add paper.tex references.bib figure/</span>
-<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> diff <span class="at">--staged</span> <span class="at">--stat</span></span>
-<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">&quot;SSI の原稿の骨組みを作る&quot;</span></span>
-<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push</span></code></pre></div>
+<div class="sourceCode" id="cb20"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> status</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add paper.tex references.bib figure/</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> diff <span class="at">--staged</span> <span class="at">--stat</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">&quot;SSI の原稿の骨組みを作る&quot;</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push</span></code></pre></div>
 <p><code>git diff --staged --stat</code> は, 記録するファイルの一覧と変更した行数だけを表示します. 中間ファイルと <code>paper.pdf</code> が一覧に入っていないことを, commit の前にもう一度確かめられます.</p>
 <p>4 で Pending のままなら, 教員がまだ招待を受け取っていません. 招待は 7 日で失効するので, 失効していたら招待し直します.</p>
+</details>
+</section>
+<section id="exercise-latex-4" class="note">
+<h3>Exercise LATEX-4</h3>
+<p><strong>文献を 3 件集め, 本文を確かめて引用する</strong></p>
+<ol type="1">
+<li>自分の研究に関係する文献を 3 件探し, 本文の PDF を <code>literature/&lt;名前&gt;.pdf</code> に保存する.</li>
+<li>3 件の書誌を <code>references.bib</code> に書く. エージェントに書かせた場合は, PDF の冒頭の書誌の欄と見比べて確かめる.</li>
+<li>3 件それぞれの本文を読み, 引用する主張が書かれた箇所を自分で開いて確かめ, <code>literature/&lt;名前&gt;.md</code> に記録を書く.</li>
+<li>Exercise LATEX-2 の原稿で, 見本の文献 (<code>tanaka2020</code>, <code>suzuki2018</code>, <code>macqueen1967</code>) の引用を 3 件の引用に置き換える. 見本の文献を根拠にして書いた仮の文章は, 自分の文献に合わせて書き直す.</li>
+<li><code>uv run tools/check_refs.py</code> で 3 件すべてが <code>OK</code> になることを確かめ, ビルドした PDF の参考文献の一覧を確かめる.</li>
+<li><code>git status</code> で文献の PDF が出てこないことを確かめてから, <code>paper.tex</code>, <code>references.bib</code>, <code>literature/</code> を commit して push する.</li>
+</ol>
+<p>次の 2 つを説明できるようにしてください.</p>
+<ul>
+<li>エージェントに文献を調べさせるとき, 本文を保存した文献だけを使う理由</li>
+<li>文献の PDF をリポジトリに記録しない理由</li>
+</ul>
+<details class="protected" data-pass="yakagika">
+<summary>
+回答例
+</summary>
+<p>5 で 3 件すべてが <code>OK</code> になり, 最後の行が「そろっていないもの 0 件」になれば成功です. <code>NG</code> の文献は, 表示された欠け (書誌, PDF, 記録, 書き換えていない欄) を補います. 6 の <code>git status</code> に <code>literature/</code> の <code>.md</code> が出て, <code>.pdf</code> が出なければ, 記録の対象の指定は正しく働いています.</p>
+<p>本文を保存した文献だけを使うのは, エージェントが本文を読めないまま, 題名や要旨から内容を推測して書くことがあるためです. 推測で書いた内容を文献の主張として論文に載せると, 文献に書かれていないことを根拠にすることになります. 本文のファイルがあれば, 読める状態にあったことをファイルの有無で確かめられ, 引く主張を本文で確かめることもできます.</p>
+<p>文献の PDF を記録しないのは, 他人の著作物である論文を, リポジトリを通して配り直すことになるためと, リポジトリの容量が増えるためです. 教員は記録 (<code>.md</code>) の書誌から本文をたどれます.</p>
 </details>
 </section>
 <h1 id="この資料を使う講義">この資料を使う講義</h1>
@@ -6844,7 +6966,8 @@ f041ec0 README にリポジトリの目的を書く
 <span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a><span class="ss">   - </span>内容の要約 (1〜3 文)</span>
 <span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a><span class="ss">   - </span>この課題のどこで, 何の根拠として引用するか</span>
 <span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>本文を読めない場合 (有料で開けない, 見つからない) は引用しない. 読めなかったことと理由を報告する.</span>
-<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>要旨しか読んでいない, 後で読む予定, 前にも引用した, 被引用数が多い, のいずれも引用の理由にしない.</span></code></pre></div>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>記録に書いた読んだ箇所を報告する. 人がその箇所を開いて確かめ, 確かめた人と日付を記録に書き足す.</span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>要旨しか読んでいない, 後で読む予定, 前にも引用した, 被引用数が多い, のいずれも引用の理由にしない.</span></code></pre></div>
 <p>要旨は論文の宣伝文を兼ねるので, 本文の主張とずれることがあります. 要旨だけで引用すると, 論文が述べていないことを根拠にしてしまいます. <code>literature/</code> の記録は codex が書き, 自分で開いて内容を確かめます. 記録先を <code>notes/</code> と分けておけば, <code>AGENTS.md</code> に「<code>notes/</code> は書き換えない」と書いたとき, 自分の理解を書く場所と codex の記録が混ざりません.</p>
 <p><code>explain-diff</code> は自分が理解するための手順, <code>lit-verify</code> は根拠を確かめるための手順です. 手順を何度も頼んでいると気づいたら, <code>AGENTS.md</code> を長くする前に, 1 つの作業として skill へ切り出せるかを考えます.</p>
 </div>
@@ -6880,6 +7003,75 @@ f041ec0 README にリポジトリの目的を書く
 <p>grill-me は, 答える側が主導して初めて役に立ちます. 推奨の答えに同意を続けるだけでは, エージェントが書いた計画に頷いたことにしかなりません. 分からない問いには分からないと答え, 話が課題の範囲から外れたら止めます. グラフの見せ方のように, 実物を見ないと決められない問いに行き当たったら, 質問を続けずに小さく作って確かめてから答えます. 手作業で同じことを行う手順は<a href="#曖昧な計画を質問で詰める">曖昧な計画を質問で詰める</a>にあります.</p>
 <p>公開されている skill を入れる前に, <code>SKILL.md</code> を読み, 何をさせる手順なのかとライセンスを確かめます. skill はエージェントへの指示なので, 中身を知らない skill を入れることは, 中身を知らない指示をエージェントに渡すことになります.</p>
 </div>
+<h1 id="決まりを守らせる仕組みの強さ">決まりを守らせる仕組みの強さ</h1>
+<p>会話での指示, <a href="#agents.md-リポジトリの決まりごとを読ませる">AGENTS.md: リポジトリの決まりごとを読ませる</a>の <code>AGENTS.md</code>, <a href="#skill-繰り返す手順を切り出す">skill: 繰り返す手順を切り出す</a>の skill は, どれもエージェントが読んで判断に使う指示です. 指示を守るかどうかは, その場のエージェントの判断で決まります (<a href="#exercise-agent-2">Exercise AGENT-2</a> の回答例). 決まりをエージェントに伝える仕組みは, 決まりが届く範囲と, 守られる確かさで次のように並びます. 下の行ほど確かに守られます.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>仕組み</th>
+<th>決まりが届く範囲</th>
+<th>守られ方</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>会話での指示</td>
+<td>その session だけ</td>
+<td>session を終えると, 次の session には伝わらない</td>
+</tr>
+<tr class="even">
+<td>memory</td>
+<td>session をまたぐ</td>
+<td>会話の内容を覚えておく機能 (エージェントによって有無が違う). 何を覚え, いつ思い出すかをエージェントが決めるので, 毎回使われるとは限らない</td>
+</tr>
+<tr class="odd">
+<td><code>AGENTS.md</code></td>
+<td>起動のたびに読まれる</td>
+<td>毎回読まれるが, 指示なので, 作業の途中で守られないことがある</td>
+</tr>
+<tr class="even">
+<td>lint</td>
+<td>実行したとき</td>
+<td>決まりに合わない箇所をプログラムで検査する. 結果はエージェントの判断に左右されない</td>
+</tr>
+<tr class="odd">
+<td>hook</td>
+<td>決めた操作のたび</td>
+<td>エージェントが決めた操作をするたびに, codex が決めたコマンドを実行する. 実行を忘れることはないが, 決めていない操作では実行されない</td>
+</tr>
+</tbody>
+</table>
+<p>skill は, 呼び出されたときに手順をまとめて渡す仕組みで, 守られ方は <code>AGENTS.md</code> と同じく指示です.</p>
+<p><strong>lint</strong> は, 文章やコードを読み, 書いてはいけない表現や足りない項目など, 決めたパターンに当たる箇所を見つけるプログラムです. 共通資料 LaTeX の<a href="latex.html#検査のプログラムで確かめる">検査のプログラムで確かめる</a>で使う <code>tools/check_refs.py</code> は, 原稿で引用した文献ごとに, 本文の PDF と本文を確かめた記録がそろっているかを検査する lint です. 検査の結果はプログラムが決めるので, エージェントが決まりを忘れていても, 実行すれば欠けが見つかります. ただし, lint を実行すること自体は, 人かエージェントが忘れることがあります.</p>
+<p><strong>hook</strong> は, エージェントが決めた操作 (ファイルの書き換え, コマンドの実行など) をした前後に, 決めたコマンドを codex が実行する仕組みです. lint を hook から実行すれば, 実行を忘れることもなくなります. codex では, リポジトリの <code>.codex/hooks.json</code> に書きます. 次は, codex が <code>apply_patch</code> でファイルを書き換えるたびに, 文献の検査を実行する例です.</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;hooks&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;PostToolUse&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>      <span class="fu">{</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;matcher&quot;</span><span class="fu">:</span> <span class="st">&quot;apply_patch&quot;</span><span class="fu">,</span></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;hooks&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>          <span class="fu">{</span></span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>            <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;command&quot;</span><span class="fu">,</span></span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>            <span class="dt">&quot;command&quot;</span><span class="fu">:</span> <span class="st">&quot;uv run tools/check_refs.py --hook&quot;</span><span class="fu">,</span></span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>            <span class="dt">&quot;statusMessage&quot;</span><span class="fu">:</span> <span class="st">&quot;文献の検査&quot;</span><span class="fu">,</span></span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>            <span class="dt">&quot;timeout&quot;</span><span class="fu">:</span> <span class="dv">60</span></span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>          <span class="fu">}</span></span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>        <span class="ot">]</span></span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>      <span class="fu">}</span></span>
+<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a>    <span class="ot">]</span></span>
+<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
+<span id="cb19-17"><a href="#cb19-17" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p><code>PostToolUse</code> は, エージェントが道具を使った直後に実行するという指定です. <code>apply_patch</code> は, codex がファイルを書き換えるときに使う道具の名前です. <code>command</code> は, 検査のプログラムを, hook 用の指定 <code>--hook</code> を付けて実行します. プログラムの場所はリポジトリの一番上のディレクトリから書いているので, codex はリポジトリの一番上のディレクトリで起動します. <code>--hook</code> を付けると, 欠けがあるときに検査の結果をエージェントへ返します. 例えば, <code>references.bib</code> に無い文献を codex が原稿に引用すると, 書き換えの直後に「文献の検査が通りません」と欠けの一覧が codex に返り, codex はそれを受けて作業を続けます. 書き換えそのものは取り消されないので, 返った内容に codex がどう対応したかは, 差分で確かめます.</p>
+<p>この hook が実行されるのは, codex が <code>apply_patch</code> でファイルを書き換えたときだけです. codex がシェルのコマンドでファイルを書き換えたときや, 自分が VSCode で原稿を保存したときは実行されません. push の前には, 自分でも検査を実行します.</p>
+<div class="warn">
+<p>リポジトリに <code>.codex/hooks.json</code> を置いただけでは, hook は実行されません. codex がリポジトリのディレクトリを信頼し (初めて起動したときに確認が出ます), <code>/hooks</code> で hook の内容を読んで信頼したときに, 実行されるようになります. hook を書き換えたときも, 信頼し直すまで実行されません. 中身を確かめていないコマンドが, 操作のたびに実行されることを防ぐためです. 他人のリポジトリの hook は, コマンドを読んでから信頼します.</p>
+</div>
+<p>hook と lint で確かめられるのは, プログラムで判定できる決まりだけです. 文献の検査は, 本文を確かめた記録があるかまでは判定できますが, 記録に書いた主張が本文に本当に書かれているかは判定できません. それは人が記録と本文を読んで確かめます. 決まりを足すときは, プログラムで判定できる部分を lint と hook に, 判定できない部分を <code>AGENTS.md</code> と skill に分けて書きます.</p>
 <h1 id="分からないまま承認しない">分からないまま承認しない</h1>
 <p>自分で説明できないコードを使えるのは学校の課題までです. 仕事や研究では, 中身の分からないコードを使うわけにはいきません. この講義でも, 提出したプログラムについて「なぜそう書いたか」「この行は何を意味するか」を質問します.</p>
 <p>codex の出力を承認するときは, 次の順で確認します.</p>
@@ -6899,12 +7091,12 @@ f041ec0 README にリポジトリの目的を書く
 回答例
 </summary>
 <p>次の 4 項目を <code>notes/</code> に書きます.</p>
-<div class="sourceCode" id="cb19"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu"># 小さなプログラムの確認</span></span>
-<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>頼んだこと: 何を入力し, 何を出力するプログラムか</span>
-<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>変更された場所: 差分で見たファイルと行</span>
-<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>各行の意味: 自分の言葉で 1 行ずつ説明したもの</span>
-<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>確認した結果: 小さな入力と, 実際に得られた出力</span></code></pre></div>
+<div class="sourceCode" id="cb20"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu"># 小さなプログラムの確認</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>頼んだこと: 何を入力し, 何を出力するプログラムか</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>変更された場所: 差分で見たファイルと行</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>各行の意味: 自分の言葉で 1 行ずつ説明したもの</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>確認した結果: 小さな入力と, 実際に得られた出力</span></code></pre></div>
 <p>skill の説明をそのまま貼るのではなく, 自分が理解した言葉へ書き換えます. 説明できない行が残った場合は, 質問と回答も記録します.</p>
 </details>
 </section>
