@@ -200,7 +200,8 @@ reg-intro の短縮とリンクの付け替えは, 全体像のブロックを�
 
 ### 段 1 の受入 (2026-12-11)
 
-- codex (Sol) の clone `~/.isolated-checkouts/ea-codex-reg-purposes-s1`, branch `codex/reg-purposes-s1`, commit 5fd73110 (base main 6cbaa814). 差し戻し 1 回 (10 点: 囲みと道案内が因果の小節の中に入っていた構成, 冒頭の順序, 処置と介入, reg-intro の分類の文, reg-simple のリンク先など). coordinator の手直し 1 回 (冒頭で 4 つの目的の名前を先に出す) と分岐図の挿入.
+- codex (Sol) の clone `~/.isolated-checkouts/ea-codex-reg-purposes-s1`, branch `codex/reg-purposes-s1`, commit 5fd73110 と e2f95d2f (base main 6cbaa814. main の repo にも同名の branch で退避済み). main は計画の commit で 1 つ先にあるので, land の前に clone で main へ rebase し, その tree で verify を走らせ直す.
+- dsp への影響 (2026-12-11 に確かめた): データサイエンス実践の第 5 回の講義のページは reg-intro を必修で組み込んでいるので, land するとそのページから目的の表, 分類の出自 (Gelman ほか, Shmueli, Hernán ほか, Leek と Peng), 誤りの warn, 分野の note, 演習 REG-INTRO-2 が抜ける. 対応表 (plan/landed/2026-11-20-dsp-curriculum-matrix.md) に reg-intro を指す行は無く, REG-INTRO-2 へのリンクもどこにも無い. reg-intro の新しい節は reg-purposes へリンクする. 差し戻し 1 回 (10 点: 囲みと道案内が因果の小節の中に入っていた構成, 冒頭の順序, 処置と介入, reg-intro の分類の文, reg-simple のリンク先など). coordinator の手直し 1 回 (冒頭で 4 つの目的の名前を先に出す) と分岐図の挿入.
 - 結果: reg-purposes 約 195 行 (冒頭に読む順序の案内, `#purpose-questions` に 4 つの問いと分岐図, `#methods-by-purpose` に表と warn と note と小節 3 つ (最後が `#causal-claims`), 演習 2 題). reg-intro は 251 行から 186 行.
 - 決めたこと: reg-simple の冒頭は reg-intro を指す (データサイエンス実践の講義のページで reg-intro と並ぶため). 因果を主張する条件は節にせず `##` 小節 `#causal-claims` にした (lecture-discourse 8). 道案内は全体像の冒頭へ移した.
 - 分岐図: `images/fields/regression/reg-purposes/purpose-branches.{svg,png}` (Claude が SVG を直接書いた. gate は E02 (論文の preset の幅 1280 と違う) だけで, blog の図は幅を preset に合わせないので残した. 実測幅の超過 0).
