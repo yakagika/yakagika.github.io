@@ -5,7 +5,7 @@ created: 2026-12-10
 updated: 2026-12-11
 priority: high
 next_actor: agent
-next_action: "段 2 (reg-causal) を codex の下書きから受け入れ, clone で build したプレビューを本人に見せる. 段 3 (reg-selection-more) は本人の指示を待つ"
+next_action: "段 2 のプレビュー (clone の build) を本人が読んだ後に land と publish をする. 段 3 (reg-selection-more) は本人の指示を待つ"
 ---
 
 # 回帰分析の分野の先頭に目的別の分岐の全体像を置き, 不足論点を既存のブロックに足す
@@ -173,6 +173,8 @@ reg-intro の短縮とリンクの付け替えは, 全体像のブロックを�
 - **段 1 全体像** (2026-12-11 land と公開. main 858b56bb, tag `landed/reg-purpose-overview-s1`. 記録は節「段 1 の受入」): 新しいブロック, reg-intro の短縮, リンクの付け替え, 分岐図, field.yaml, dsproj.yaml. 段 2 以降で作る節へのリンクはその段で足す (まだ無い ID を指さない).
 - **段 2 因果**: reg-causal (介入の定義, バックドア基準と選ばれ方の例, 構造の根拠, 感度分析の方法の名前, 3 条件と関連にとどめる場合).
   - 2026-12-11 着手 (本人「2 つとも始める」. 歴史の段落と並行). 文献の照合 (Claude): pearl1995causal は text 層が Type 3 font で壊れているので頁画像で §3.1 Definition 3.1 と Theorem 3.3 を確かめた. cinelli2020making は要旨, §1, §4.3, §4.4, §5.1, §6.3. hayashi2016backdoor は pp.42-46 (capture 0344-0348). hernan2020causal は §3.4, Fine Point 3.3, 第 6 章の冒頭, Fine Point 6.3, §7.1-7.3, §7.6, 第 8 章の冒頭と §8.1 を足した. 4 件の verification の記録は papers へ依頼 (handoff `haskell-blog-2026-12-11T12-07-38-913449`). oster2019unobservable は本文が無いので, Cinelli と Hazlett §6.3 の説明として書き, Oster は書誌だけで引く (2026-11-20 の本人裁定の範囲. 引用の検査は未照合の警告を出す). bib は make_lecture_bib.sh で作り直した (99c1f3c4). 下書きは codex (Sol) の clone `ea-codex-reg-causal-s2`, branch `codex/reg-causal-s2`. brief の新しい ID: `#backdoor-criterion`, `#structure-evidence`, (節にするなら) `#causal-claim-steps`.
+  - 2026-12-11 受入 (プレビュー待ち): branch `codex/reg-causal-s2` (b412a85c 本文, 50ea8588 引用の修正と検査). 差し戻し 1 回 (6 点: 経路の開閉の規則を基準の前へ, 図 (A)(B) への当てはめを描いた 3 変数に限る, 構造の根拠の節の冒頭を前節に受ける, ESG の選ばれ方の例でどの比較が偏るか, 報告の手順を小見出しに, 表の 2 セルの元の文を残す). brief の誤り 1 件 (Hernán と Robins の「基準は交絡の大きさや向きには答えない」は §7.3 でなく §7.2 の末尾) を feedback で直した. Sonnet の本文照合は支持 15, 一部 2 (1 件は §7.6 の誤判定として退けた, 1 件は §7.2 への訂正). 検査: check_citations 失敗 0, check_reg_old_anchors, check_callouts, prose_lint, CI の全 step (`codex-task verify`) が通過.
+  - 受入の途中で見つけた不具合 (2026-12-11): site の citeproc 0.8.1.1 が `[@key, chap. 2]` の章の語を落とし「(Stigler, 1986, 2)」と出していた (pandoc 3.14 の CLI は「Chapter 2」と出す). 既存の引用 6 か所 (reg-causal 5, reg-selection 1) を「第 N 章」か節の番号に直し, check_citations.py に chap. の形を失敗にする検査を足した (暫定. resolver を上げたら外す. src/Main.hs の japaneseNames と同じ着地先).
 - **段 3 モデル選択**: reg-selection-more (向きの確からしさと説明力, multiverse, 計量経済学の標準) と reg-selection の 1 文. 段 2 と段 3 は file が重ならないので並行できる.
 - **段 4 パネル**: Q2 で決定. reg-selection-more の小節 1 つなので段 3 にまとめる. 推定の手法はパネルデータの計画が持つ.
 - **段 5 ベイズの境界**: Q3 で決定. ベイズの分野に新しいブロックを足す (位置は bayes-results の後の案).
