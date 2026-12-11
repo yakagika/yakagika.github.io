@@ -2,10 +2,10 @@
 plan_id: reg-purpose-overview
 status: in-progress
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-11
 priority: high
 next_actor: agent
-next_action: "段 1 (全体像のブロック) を隔離 worktree で書き, プレビューを本人に出す"
+next_action: "段 1 を codex に委譲する (brief の要件は節「段 1 の実行メモ」). 受入の後に分岐図を描き, プレビューを本人に出す"
 ---
 
 # 回帰分析の分野の先頭に目的別の分岐の全体像を置き, 不足論点を既存のブロックに足す
@@ -179,6 +179,18 @@ reg-intro の短縮とリンクの付け替えは, 全体像のブロックを�
 - 各段の流れ: 隔離 worktree で書く → 検査 (build, `check_local_refs`, `check_citations`) → プレビューを本人が読む → land → publish.
 
 - 最後 (段 6 の後): 回帰分析の資料全体を agent-feed のカテゴリー「講義」へ送る (2026-12-10 本人. 節「agent-feed への投稿」).
+
+## 段 1 の実行メモ (2026-12-11)
+
+本人が段 1 の着手を決めた (2026-12-11, AskUserQuestion「今から段 1 を書く」. 文献の receipt は待たない). 委譲の前に決めたこと:
+
+- **表の下書きの語**: 全体像の表の下書きのセルにある, バックドア基準, multiverse, LOO, bad control, Table 2 の誤りは, 分野のどこにも無い語で, リンク先は段 2, 3, 5 でできる. 段 1 ではこれらの語を出さず, 内容を平語で書く (例: 「中間の変数と, 両方から影響を受ける変数はそろえない」. LOO は交差検証の語で言えるかを確かめる). どのセルにどの段で語とリンクを足すかは, 段 1 の受入の後にこの計画へ表で残す.
+- **引用**: papers の receipt が無いので, bib/lectures.bib に既にあるキーだけを使う. 段 1 で引くのは reg-intro から移す 4 件 (gelman2020regression, shmueli2010explain, leek2015what, hernan2019second) に限る. 名前だけの言及 (「Table 2 の誤り」など) もしない. bib にある他のキー: hernan2020causal, westreich2013table, cinelli2024crash, angrist2009mostly (identity), gelman2014statistical.
+- **reg-intro は単独で読めること (受入条件)**: requires を足さず, dsp に入れるかも未定のため. 残す段落が移す部分を指す箇所 (囲みの「表の (a) のように」, 外挿の段落の「節の初めに挙げた 4 つの用途」, 「推測」にあたりますの文) を直す. 架空の学生の記録の導入と 3 目的の名前の定義は, 図 3 枚と REG-INTRO-1 が使うので reg-intro に 1〜2 文で残す.
+- **brief**: 新規に書き起こさせず, reg-intro から移す段落を原文のまま土台にして前方参照の規則に合わせて直させる. (a)(b)(c) と「回帰分析の目的」のリンクの付け替えは, 計画の行番号でなく grep で拾わせる. 隔離の base は HEAD (main に未 push の commit 14 件).
+- **分岐図**: 節「目的を分ける問い」の 4 つの問いが受入で固まってから描く (skill figure-codex-svg).
+- **プレビュー**: `open: false` のブロックは build で draft として出力される (src/BlockViews.hs の draft の field). 手元の build で表示を確かめてから本人に出す.
+- **受入の検査**: stack exec main build, check_local_refs, check_reg_old_anchors, check_citations, prose_lint, 触れた節の逆アウトライン.
 
 ## 文献 (2026-12-10 に論文 DB を確かめた)
 
