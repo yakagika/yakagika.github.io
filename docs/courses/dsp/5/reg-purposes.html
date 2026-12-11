@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light">
+
+    <!-- 配色: 既定は Light. OS の配色設定 (prefers-color-scheme) には追従しない.
+         localStorage['theme'] に手動選択 (ヘッダの Light/Dark トグル) があれば
+         そちらを使う. 描画前に <html> へ .dark を付けるため <head> の早い位置で
+         同期実行する (FOUC 回避). CSS 側は html.dark で暗色トークンを定義している. -->
+    <script>
+      (function () {
+        function stored() {
+          var t = null;
+          try { t = localStorage.getItem('theme'); } catch (e) {}
+          return (t === 'dark' || t === 'light') ? t : null;
+        }
+        function current() { return stored() || 'light'; }
+
+        function paint(mode) {
+          document.documentElement.classList.toggle('dark', mode === 'dark');
+          var btns = document.querySelectorAll('.theme-toggle button');
+          for (var i = 0; i < btns.length; i++) {
+            btns[i].setAttribute('aria-pressed',
+              btns[i].getAttribute('data-theme') === mode ? 'true' : 'false');
+          }
+        }
+
+        paint(current());
+
+        window.__setTheme = function (mode) {
+          try { localStorage.setItem('theme', mode); } catch (e) {}
+          paint(mode);
+        };
+
+        document.addEventListener('DOMContentLoaded', function () {
+          paint(current());  // ボタンの aria-pressed を初期同期
+          document.querySelectorAll('.theme-toggle button').forEach(function (b) {
+            b.addEventListener('click', function () {
+              window.__setTheme(b.getAttribute('data-theme'));
+            });
+          });
+        });
+      })();
+    </script>
+    <title>目的によって変わる回帰分析の方法 | yakagika</title>
+
+    <!-- Stylesheets. -->
+    <link rel="stylesheet" type="text/css" href="../../../style.css?v=1796957064">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- M PLUS 1 Code: 和文も等幅. 本文もコードも同一書体で組む.
+         未収録の稀な字だけ Noto Sans JP へ落ちる (base.css の --font-mono). -->
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+1+Code:wght@400;500;700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+    <!-- RSS. -->
+    <link rel="alternate" type="application/rss+xml" title="yakagika" href="https://yakagika.github.io/rss.xml">
+
+    <!-- Metadata. -->
+
+    <meta name="keywords" content="yakagika Haskell ExchangeAlgebra">
+    <meta name="description" content="この回では, 回帰分析を使う目的のうち, 関係の定量化と母集団への推測を中心に扱います. 最初のページで目的ごとの方法の違いを見渡した後, 出生率の単回帰と GPA の重回帰で, 条件をそろえた平均の差を回帰係数で表します.">
+    
+    <link rel="canonical" href="https://yakagika.github.io/fields/regression/reg-purposes/index.html">
+
+    
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.0/dist/katex.min.css" integrity="sha384-Xi8rHCmBmhbuyyhbI88391ZKP2dmfnOl4rT9ZfRI7mLTdk1wblIUnrIq35nqwEvC" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.0/dist/katex.min.js" integrity="sha384-X/XCfMm41VSsqRNQgDerQczD69XqmjOOOwYQvr/uuC+j4OPoNhVgjdGFwhvN02Ja" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.0/dist/contrib/auto-render.min.js" integrity="sha384-+XBljXPPiv+OzfbB3cVmLHf4hdUFHlWNZN5spNQ7rmHTXpd7WvJum6fIACpNNfIR" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+    
+
+    <!-- favicon と apple-touch-icon. 元は scripts/ogp/icon.svg (作り直しは scripts/ogp/render-icon.sh). -->
+    <link rel="icon" href="../../../favicon.ico" sizes="48x48 32x32 16x16" />
+    <link rel="apple-touch-icon" href="../../../images/apple-touch-icon.png" />
+    <!-- OGP と Twitter Card: URL を共有したときのリンクのカード. タイトル, 要約, 固定の画像を出す.
+         X は summary_large_image のカードにタイトルと要約を出さないので, summary (小さな正方形の画像) にする.
+         画像はサイト共通の 1 枚 (images/ogp-square.png). 元は scripts/ogp/icon.svg で, favicon と同じ図柄. -->
+    <meta property="og:site_name" content="yakagika" />
+    <meta property="og:locale" content="ja_JP" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="目的によって変わる回帰分析の方法" />
+    <meta property="og:url" content="https://yakagika.github.io/fields/regression/reg-purposes/index.html" />
+    <meta property="og:image" content="https://yakagika.github.io/images/ogp-square.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="1200" />
+    <meta property="og:image:alt" content="yakagika" />
+    <meta name="twitter:card" content="summary" />
+    <!-- 構造化データ (JSON-LD). 中身は src/StructuredData.hs が作る. noindex のページには出さない. -->
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","author":{"@id":"https://yakagika.github.io/#person"},"image":"https://yakagika.github.io/images/ogp-square.png","inLanguage":"ja","name":"目的によって変わる回帰分析の方法","url":"https://yakagika.github.io/courses/dsp/5/reg-purposes.html"}</script>
+    
+      <meta property="og:description" content="この回では, 回帰分析を使う目的のうち, 関係の定量化と母集団への推測を中心に扱います. 最初のページで目的ごとの方法の違いを見渡した後, 出生率の単回帰と GPA の重回帰で, 条件をそろえた平均の差を回帰係数で表します." />
+    
+  </head>
+
+  <body>
+
+    <!-- ハンバーガーメニューのボタン（小画面時に表示） -->
+     <!-- ヘッダーを上部に固定し、その中にハンバーガーを配置 -->
+    <header class="site-header">
+      <div class="site-title">
+        <a href="../../../" class="site-brand" aria-label="Home">
+          <span class="site-mark" aria-hidden="true">▮</span>
+          <span class="site-word">yakagika</span>
+        </a>
+      </div>
+      <div class="header-right">
+        <div class="theme-toggle" role="group" aria-label="配色">
+          <button type="button" data-theme="light" aria-pressed="true">Light</button>
+          <button type="button" data-theme="dark" aria-pressed="false">Dark</button>
+        </div>
+        <div class="hamburger" onclick="toggleMenu()" aria-label="メニュー" aria-expanded="false" role="button" tabindex="0">☰</div>
+      </div>
+    </header>
+
+    <!-- メニュー展開時のオーバーレイ -->
+    <div id="menu-overlay" class="menu-overlay" onclick="toggleMenu()"></div>
+
+    <!-- ナビゲーションに drawer-menu クラスを付与 -->
+    <nav id="navigation" class="drawer-menu" aria-label="サイトナビゲーション">
+      <h2>Contents</h2>
+      <a href="../../../">Home</a>
+      <a href="../../../posts.html">Blog</a>
+      <a href="../../../lectures.html">Lecture</a>
+      <a href="../../../research.html">Research</a>
+      <a href="../../../lectures/seminar.html">Seminar</a>
+      <a href="../../../contact.html">Contact</a>
+      <!-- <a href="/cv.html">CV</a> -->
+
+      <h2>Links</h2>
+      <a href="http://github.com/yakagika" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://researchmap.jp/k-akagi" target="_blank" rel="noopener">researchmap</a>
+
+      
+      
+      <div id="lecture-toc" data-mode="series">
+  <h2>Index</h2>
+  <a href="../../../courses/dsp/index.html">データサイエンス実践</a>
+  <ul class="toc-root">
+    
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/guide.html">第 1 回 本資料の読み方</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/2/design-process.html">第 2 回 分析設計: データ分析の進め方</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/3/vis-basic.html">第 3 回 データの可視化</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/4/num-summary.html">第 4 回 データの数値化</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item current-block">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/5/reg-purposes.html">第 5 回 回帰分析</a>
+      </div>
+      
+      <ul class="toc-sublist">
+        <li class="toc-item toc-series-item current">
+  <div class="toc-row">
+    <span class="toc-toggle">▾</span>
+    <a href="../../../courses/dsp/5/reg-purposes.html" aria-current="page">目的によって変わる回帰分析の方法</a>
+    
+  </div>
+  <ul class="toc-sublist"></ul>
+</li>
+<li class="toc-item toc-series-item no-children">
+  <div class="toc-row">
+    <span class="toc-toggle">▾</span>
+    <a href="../../../courses/dsp/5/reg-intro.html">回帰分析とは何か / 単回帰分析</a>
+    
+  </div>
+  
+</li>
+<li class="toc-item toc-series-item no-children">
+  <div class="toc-row">
+    <span class="toc-toggle">▾</span>
+    <a href="../../../courses/dsp/5/reg-multiple.html">重回帰分析と偏回帰係数 / 重回帰分析</a>
+    
+  </div>
+  
+</li>
+<li class="toc-item toc-series-item no-children">
+  <div class="toc-row">
+    <span class="toc-toggle">▾</span>
+    <a href="../../../courses/dsp/5/reg-prediction.html">予測とは何か / 未使用のデータで予測の誤差を測る</a>
+    
+  </div>
+  
+</li>
+<li class="toc-item toc-series-item no-children">
+  <div class="toc-row">
+    <span class="toc-toggle">▾</span>
+    <a href="../../../courses/dsp/5/reg-glm.html">一般化線形モデル / ロジスティック回帰分析</a>
+    
+  </div>
+  
+</li>
+
+      </ul>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/6/ml-overview.html">第 6 回 機械学習の枠組みと決定木</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/7/ml-clustering.html">第 7 回 クラスタリングとパターン発見</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/8/ml-network.html">第 8 回 ニューラルネットワークと Transformer</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/9/nlp-processing.html">第 9 回 自然言語処理</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/10/img-recognition.html">第 10 回 画像認識</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/capstone.html">第 11 回 総合実習 1</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/capstone.html">第 12 回 総合実習 2</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/capstone.html">第 13 回 発表回</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/selected.html">選択資料</a>
+      </div>
+      
+    </li>
+    
+  </ul>
+</div>
+
+    </nav>
+
+    <div id="content">
+    <article>
+  <header class="article-header">
+    <a href="../../../courses/dsp/index.html">データサイエンス実践</a>
+    <a href="../../../courses/dsp/5/reg-purposes.html">第 5 回 回帰分析</a>
+    <h1 class="article-title">目的によって変わる回帰分析の方法</h1>
+  </header>
+  <nav class="chapter-nav-card">
+    <a class="prev" href="../../../courses/dsp/4/num-distance.html" rel="prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">距離と類似度</span>
+    </a>
+    <a class="next" href="../../../courses/dsp/5/reg-intro.html" rel="next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">回帰分析とは何か / 単回帰分析</span>
+    </a>
+</nav>
+
+  <p>この回では, 回帰分析を使う目的のうち, 関係の定量化と母集団への推測を中心に扱います.
+最初のページで目的ごとの方法の違いを見渡した後, 出生率の単回帰と GPA の重回帰で, 条件をそろえた平均の差を回帰係数で表します.
+単位を取得したかどうかのように目的変数が 0 か 1 のときは, 一般化線形モデルの 1 つであるロジスティック回帰を使います.
+予測については, 新しい学生の GPA の予測誤差を, 回帰式を決めるときに使わなかったデータで測る方法を扱います.</p>
+<p>因果推論とモデル選択の資料は発展で, 授業では扱いません.
+因果推論の推定手法は, 選択資料の<a href="../../../fields/causal/causal-intro/index.html">因果推論</a> (作成中) で扱います.</p>
+  
+  <div class="lesson-body">
+    <p>ある大学の学生について, GPA (成績を数値に換算した平均), 週あたりの勉強時間とアルバイト時間, 奨学生区分 (奨学生かどうか) を記録したとします.
+これは架空の例で, 実際の分析には<a href="../../../courses/dsp/5/reg-multiple.html#gpa-data">合成 GPA の学習用データ</a>を使います.</p>
+<p>調べたい対象の集団全体を<strong>母集団</strong>と呼びます. この例では, 推測や予測の対象とする学生の集団が母集団です.
+母集団から取り出した手元のデータを<strong>標本</strong>と呼びます. この例では, 学生の記録が標本にあたります.</p>
+<p><strong>回帰式</strong>は, 例えば勉強時間が同じ学生の平均 GPA を, 勉強時間の値ごとに表す式です.
+勉強時間が週 1 時間違うときの平均 GPA の差は, 直線の式では<strong>回帰係数</strong>の一つである傾きにあたります (<a href="../../../courses/dsp/5/reg-intro.html#regression-equation">回帰式と回帰係数</a>).</p>
+<p>この記録から, 目的ごとに異なる問いを立てられます.
+本稿では, 関係の定量化と母集団への推測, 予測, 因果推論の 3 つの目的と, それらの前段で行うことがある探索を比べます.
+目的によって, 何を前提にし, どの変数を回帰式に入れ, 結果をどう確かめるかが変わります.
+結果として述べられることも変わります.</p>
+<p><a href="#methods-by-purpose">目的ごとの方法と対策</a>の表に出る手法の名前は, この後の参考資料で説明します.
+この後の参考資料では, まず関係の定量化と母集団への推測を扱います.
+<a href="../../../courses/dsp/5/reg-intro.html">単回帰分析</a>で, OECD の出生率のデータを使い, 関係の大きさを傾きで表します.
+<a href="../../../courses/dsp/5/reg-multiple.html">重回帰分析</a>では, 条件をそろえたときの平均の差を考え, <a href="../../../courses/dsp/5/reg-multiple.html">合成 GPA のデータ</a>で実際に回帰係数を求めます.
+次に, 予測と因果推論でそれぞれ注意する点を順に確かめます.
+<a href="../../../courses/dsp/5/reg-prediction.html">予測</a>では<a href="../../../courses/dsp/5/reg-prediction.html">未使用のデータで予測の誤差を測り</a>, <a href="../../../fields/regression/reg-causal/index.html">因果推論</a>では介入した場合の平均の差を求めるための条件を考えます.
+探索から確かめる問いへ進む例は, <a href="../../../fields/regression/reg-selection-gpa/selection-exploration.html#selection-exploration">探索用で選び, 確認用で確かめる</a>にあります.
+各資料を読んだ後に表へ戻ると, 読んだ手法がどの問いに答えるかを確かめられます.</p>
+<h1 id="purpose-questions">目的を分ける問い</h1>
+<p>GPA の記録から何を述べたいかによって, 学生の比べ方や結果を当てはめる相手が変わります.
+本稿では同じ記録を使って, 次の 4 つの問いを比べます.</p>
+<ul>
+<li>奨学生区分とアルバイト時間が同じで, 勉強時間が週 1 時間違う学生を比べると, 平均 GPA はどれだけ違いますか (関係の定量化と母集団への推測).</li>
+<li>次に入学する学生の GPA をどれだけ正確に当てられますか (予測).</li>
+<li>勉強時間を週 1 時間増やす取り組みを行うと, 平均 GPA はどう変わりますか (因果推論).</li>
+<li>GPA との関係のうち, 次に詳しく確かめる価値のあるものは何ですか (探索).</li>
+</ul>
+<p>次の図は, 3 つの目的への分かれ方と, 探索の位置を描いた流れ図です.
+問いが先に決まっていれば, 結果で誰について何を述べたいかによって, 関係の定量化と母集団への推測, 予測, 因果推論のどれかになります.
+探索は問いを立てる前に行うことがある作業で, 見つけた関係は, 別のデータで 3 つの目的のどれかとして確かめます.</p>
+<figure>
+<img src="../../../images/fields/regression/reg-purposes/purpose-branches.png" alt="問いが先に決まっている場合と, 破線の枠で示した探索の後の場合のどちらからも「結果で, 誰について何を述べたいか」へ進み, 関係の定量化と母集団への推測, 予測, 因果推論の 3 つに分かれ, 探索で見つけた関係は別のデータで確かめることを示す模式図" />
+<figcaption aria-hidden="true">問いが先に決まっている場合と, 破線の枠で示した探索の後の場合のどちらからも「結果で, 誰について何を述べたいか」へ進み, 関係の定量化と母集団への推測, 予測, 因果推論の 3 つに分かれ, 探索で見つけた関係は別のデータで確かめることを示す模式図</figcaption>
+</figure>
+<p><span class="citation" data-cites="gelman2020regression">Gelman et al. (<a href="#ref-gelman2020regression" role="doc-biblioref">2020, Section 1.2</a>)</span> は, 回帰の主な用途として次の 4 つを挙げています.</p>
+<ul>
+<li><strong>予測</strong>では, 既にある観測を式で表し, 新しいデータの値を当てます. 例として, 選挙の得票率や病気の診断が挙げられています.</li>
+<li><strong>関連を調べること</strong>では, ある変数や変数の組から, 結果として知りたい変数をどれだけ予測できるかを要約します. 例として, 病気の危険因子を特定することが挙げられています.</li>
+<li><strong>外挿</strong>では, 標本と関心のある母集団との既知の違いを調整して, 母集団について述べます. 例として, 回答者が母集団を代表していない世論調査の調整が挙げられています.</li>
+<li><strong>因果推論</strong>では, 処置 (効果を調べたい働きかけ) を受けた場合と受けなかった場合の結果を比べ, 処置の効果を推定します.</li>
+</ul>
+<p>本稿では, 回帰分析の結果が誰について何を述べるかで, 目的を<strong>関係の定量化と母集団への推測</strong>, <strong>予測</strong>, <strong>因果推論</strong>の 3 つに分けます.
+この分け方は, 同書の 4 つの用途をもとに本稿で組んだものです.
+関連を調べる用途に, 標本から母集団について述べる推測を合わせたものを, 関係の定量化と母集団への推測と呼びます.</p>
+<p><span class="citation" data-cites="shmueli2010explain">Shmueli (<a href="#ref-shmueli2010explain" role="doc-biblioref">2010</a>)</span> は, 理論から導いた因果の仮説を統計モデルで検証することを「説明」, 新しい観測の値を当てることを「予測」と呼んで区別し, 研究の設計とデータの収集, 変数の選び方, 手法の選び方, モデルの評価と検証など, モデルを作るどの段階でも, 2 つの目的で扱いが変わることを示しています.
+同じ論文は, 回帰式を因果推論や予測のためでなく, 変数どうしの関連を捉えるために当てはめる場合を「記述」と呼んでいます.</p>
+<p>関係の定量化で求めるのは, 観測した条件をそろえた学生どうしの平均の差で, この「記述」にあたります.
+例えば, 奨学生区分とアルバイト時間を式に入れると, 両方の条件が同じ学生どうしで, 勉強時間が異なるときの平均 GPA の差を求められます.
+標本から母集団での平均の差を推定するときは, 標本の選び方が根拠になります.</p>
+<p>関係の定量化と母集団への推測, 予測, 因果推論のどの目的でも, 問いを立てる前にデータを見て, 調べる関係を決めることがあります. この作業を<strong>探索</strong>と呼びます.
+例えば運動時間も記録していれば, 勉強時間, アルバイト時間, 運動時間をそれぞれ GPA と組み合わせた散布図を描き, どの関係を詳しく調べるかを考えます.</p>
+<p><span class="citation" data-cites="leek2015what">Leek &amp; Peng (<a href="#ref-leek2015what" role="doc-biblioref">2015</a>)</span> はデータ分析を, 記述, 探索, 推測, 予測, 因果, 機構の 6 種類に分けています.
+そのうち探索は, 測った値どうしの傾向や関係を探して仮説を生む分析で, 見つけたことを探索だけで確かめられることはまれだとしています.</p>
+<p>本稿では探索を他の 3 つの目的の前段に置きます. 探索で見つけた関係は仮説として扱い, 別のデータを集めて確かめます.
+データを見て回帰式に入れる変数を選ぶ方法は<a href="../../../fields/regression/reg-selection/index.html">モデル選択</a>にあります.</p>
+<div class="note">
+<p>どの目的でも, 結果を別の年度や大学の学生へ広げる (外挿する) ときは, 追加の前提が要ります.
+別の年度や大学に結果を広げる例は<a href="../../../courses/dsp/5/reg-intro.html#regression-goals">目的ごとに回帰式で求めるもの</a>にあります.</p>
+</div>
+<h1 id="methods-by-purpose">目的ごとの方法と対策</h1>
+<p>GPA について述べたいことが決まると, 比べる条件や結果を確かめるデータを選べます.
+効果を調べたい働きかけ (処置) を行うことを, 表と以下では<strong>介入</strong>と呼びます.
+表では, 目的ごとにその選び方と主張できる文の形を比べます.</p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>観点</th>
+<th>関係の定量化と母集団への推測</th>
+<th>予測</th>
+<th>因果推論</th>
+<th>探索</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>問い (GPA)</td>
+<td>奨学生区分とアルバイト時間が同じで, 勉強時間が週 1 時間違うと平均 GPA はどれだけ違うか</td>
+<td>次の新入生の GPA をどれだけ正確に当てられるか</td>
+<td>勉強時間を増やすと平均 GPA はどう変わるか</td>
+<td>次に確かめる価値のある関係は何か</td>
+</tr>
+<tr class="even">
+<td>主張できる文の形</td>
+<td>母集団で, 条件をそろえた平均 GPA の差は X 点です.</td>
+<td>新入生の GPA の予測誤差は Z 点程度です.</td>
+<td>仮定 A の下で, 介入の有無による平均 GPA の差は X 点です.</td>
+<td>次は運動時間と GPA の関係を確かめます.</td>
+</tr>
+<tr class="odd">
+<td>前提</td>
+<td>偏りなく標本を取り, 比べる条件を先に決める</td>
+<td>新入生と標本の値の分布が同じで, 予測時に変数が得られる</td>
+<td>介入の内容, 介入の平均差を求める仮定, 仮定の根拠を示す</td>
+<td>見つけた関係は次に確かめる仮説として扱う</td>
+</tr>
+<tr class="even">
+<td>変数の選び方</td>
+<td>問いが指定する条件を先に決める. 効果に関心があれば, 変数が決まる順序や原因も考える</td>
+<td>予測時に得られる変数から, 当てはめに使わなかったデータの誤差で選ぶ</td>
+<td>介入と結果の共通の原因をそろえる. 途中の変数や両方から影響を受ける変数はそろえない</td>
+<td>データを見て選び, 選んだ手順を記録する</td>
+</tr>
+<tr class="odd">
+<td>不確かさと結果の限界</td>
+<td>差の<a href="../../../fields/regression/reg-ols/coefficient-test.html#coefficient-test">信頼区間</a> (ベイズ統計学では<a href="../../../fields/regression/reg-ols/coefficient-test.html#bayesian-inference">事後分布の区間</a>). 同じ標本で式を選ぶと区間が狭く出ることがある</td>
+<td>式の選択にも使わなかったデータで誤差を測る. 選択時の誤差は小さく出やすい</td>
+<td>仮定の下での差の区間. 測っていない共通の原因があれば差が偏りうる</td>
+<td>数値は仮説を選ぶ手がかりに使う</td>
+</tr>
+<tr class="even">
+<td>条件を変えたときの確かめ方</td>
+<td>同じ母集団の別の標本や, 比べる条件を変えた式で差を調べる</td>
+<td>別の時期や集団のデータで誤差を測る</td>
+<td>測っていない共通の原因の影響や, 別の調査・実験での結果を調べる</td>
+<td>確かめる条件を先に決め, 確認用のデータで調べる</td>
+</tr>
+<tr class="odd">
+<td>典型的な誤り</td>
+<td>全変数を入れた式の各係数を, それぞれの変数の効果として読む</td>
+<td>予測の誤差で選んだ式の係数の符号から, 関連の向きまで結論づける</td>
+<td>介入から結果までの途中で変わる変数をそろえ, その経路を含む効果として報告する</td>
+<td>見つけた関係を確かめずに母集団での差として報告する</td>
+</tr>
+<tr class="even">
+<td>扱う資料</td>
+<td><a href="../../../fields/regression/reg-ols/least-squares.html#least-squares">回帰係数の求め方</a>, <a href="../../../courses/dsp/5/reg-intro.html">単回帰分析</a>, <a href="../../../courses/dsp/5/reg-multiple.html#partial-coefficients">条件をそろえた比較</a>, <a href="../../../courses/dsp/5/reg-multiple.html#gpa-coefficients">合成 GPA の実例</a></td>
+<td><a href="../../../courses/dsp/5/reg-prediction.html#regression-evaluation">予測</a>, <a href="../../../courses/dsp/5/reg-prediction.html">未使用データで誤差を測る方法</a></td>
+<td><a href="../../../fields/regression/reg-causal/identification.html#identification">介入の平均差を求める条件</a>, <a href="../../../fields/causal/causal-intro/index.html">因果推論の参考資料</a></td>
+<td><a href="../../../fields/regression/reg-selection/index.html#model-selection">変数の選び方</a>, <a href="../../../fields/regression/reg-selection-gpa/selection-exploration.html#selection-exploration">探索と確認の実例</a></td>
+</tr>
+</tbody>
+</table>
+<div class="warn">
+<p><span class="citation" data-cites="leek2015what">Leek &amp; Peng (<a href="#ref-leek2015what" role="doc-biblioref">2015</a>)</span> は, データ分析で最も多い誤りは, 分析している問いの種類を取り違えることだとしています.
+同論文が挙げる誤りを, 本稿の目的の名前で言い直すと, 次のようになります.</p>
+<ul>
+<li>関係の定量化で求めた係数を, 因果推論で求める介入の有無による平均の差として読む. Leek と Peng はこの誤りを「相関は因果を意味しない」という言い回しで示しています.</li>
+<li>探索で見つけた関係を, 確かめずに母集団での差として報告する.</li>
+<li>探索で選んだ式の当てはまりを, 新しい学生への予測の精度とみなす. 手元のデータに合わせすぎる問題を<a href="../../../courses/dsp/5/reg-prediction.html#overfitting">過学習</a>と呼びます.</li>
+</ul>
+<p>GPA の例で回帰式を選ぶときにも, 次の読み方をすると問いと結果が食い違います.</p>
+<ul>
+<li>記録にある変数をすべて式に入れ, それぞれの係数をその変数の効果と読む.</li>
+<li>予測の誤差が小さい式を選び, 勉強時間の係数の符号から「勉強時間は GPA を上げる」と報告する.</li>
+<li>自習枠の効果を求めるとき, 自習枠を設けた後に変わったアルバイト時間をそろえ, その経路を含む効果として報告する.</li>
+</ul>
+</div>
+<div class="note">
+<p>回帰をどの目的に使い, 分析のどの点を重視するかは, 分野によって異なります.
+<span class="citation" data-cites="shmueli2010explain">Shmueli (<a href="#ref-shmueli2010explain" role="doc-biblioref">2010</a>)</span> によると, 経済学, 心理学, 教育学, 環境科学などでは統計モデルがほとんど因果の説明のためだけに使われ, 自然言語処理や生物情報学では予測が重視されています.
+分野ごとにどのような問題が調べられ, どのような方法が使われてきたかは, <a href="../../../fields/regression/reg-selection-more/model-selection-history.html#model-selection-history">学問分野ごとの手法の違いと経緯</a>にあります.</p>
+</div>
+<h2 id="式に入れる変数">式に入れる変数</h2>
+<p>奨学生区分とアルバイト時間が同じ学生を比べる問いでは, どの条件をそろえるかを問いの中で先に決めています.
+予測では, 学期末の GPA を学期の初めに当てたいなら, 学期の初めに分かる変数を候補にします.
+探索では, 散布図で見えた関係を手がかりに候補を選べます.
+それぞれの選び方は<a href="../../../fields/regression/reg-selection/index.html#model-selection">目的ごとの変数の選び方</a>で比べます.</p>
+<h2 id="不確かさと別のデータでの確認">不確かさと別のデータでの確認</h2>
+<p>母集団での差を述べるときは, 標本を取り直したときのばらつきを踏まえて<a href="../../../fields/regression/reg-ols/coefficient-test.html#coefficient-test">信頼区間</a>を示します.
+ベイズ統計学では, データを得た後の不確かさを表す<a href="../../../fields/regression/reg-ols/coefficient-test.html#bayesian-inference">事後分布</a>の区間を示せます.
+標本を見てから比べる条件や式を決めた場合に, 事前に決めていたときと同じ手順で区間を計算すると, 区間が狭く出ることがあります.
+探索で選んだ関係を新しい標本で確かめる手順は<a href="../../../fields/regression/reg-selection-more/post-selection.html#post-selection">選んだ後の推論</a>にあります.</p>
+<p>予測では, データを分けて順に評価用の組を取り替える<a href="../../../fields/regression/reg-selection-more/index.html#other-methods">交差検証</a>などで, 候補の式を比べます.
+変数の候補を絞る手順も比べる場合は, 絞り込みに使わなかった組で誤差を測ります.
+選んだ式の予測誤差を報告するときは, 選択にも当てはめにも使わなかったデータを使います.
+例えば次の年度の学生にも使う式なら, 別の年度のデータでも誤差を測ります.
+式を選ぶデータと誤差を報告するデータの分け方は<a href="../../../courses/dsp/5/reg-prediction.html#training-validation-test">訓練データ・検証データ・テストデータ</a>にあります.</p>
+<h2 id="causal-claims">GPA の差を介入の効果として述べる条件</h2>
+<p>因果推論で知りたいのは, 同じ学生集団で, 働きかけ (介入) を行った場合と行わなかった場合の平均 GPA の差です.
+勉強時間を増やす取り組みの効果を述べるには, 次の条件を確かめます.</p>
+<ol type="1">
+<li>比べる介入を定めます. 大学が週 1 時間の自習枠を設けることと, 各学生が実際に週 1 時間長く勉強することでは, 比べる介入の内容が異なります.</li>
+<li>観測データの比較から介入の平均差を求められる仮定を示します. 例えば, 比較する学生の条件をそろえた後には, 自習枠への参加と GPA の両方に影響する違いが残っていない, という仮定です. 詳しくは<a href="../../../fields/regression/reg-causal/identification.html#identification">観測データから介入の平均差を求める条件</a>にあります.</li>
+<li>仮定を置く根拠を示します. 例えば, 自習枠を設けるクラスを無作為に決めれば, 割り付けはクラスのもとの特徴に左右されません. 観測データを使う場合には, 測っていない要因についての仮定を変えると差がどれだけ変わるかを<a href="../../../fields/regression/reg-causal/sensitivity-and-transportability.html#sensitivity-and-transportability">感度分析</a>で調べます.</li>
+</ol>
+<p>条件を満たせないときは, 結果を「条件をそろえた関連」にとどめます.
+その場合も, どの変数をそろえるかは, 調べたい問いと変数が決まる仕組みに沿って決めます.
+例えば自習枠への参加と GPA の両方に参加前のアルバイト時間が影響するなら, 参加前の時間をそろえます.
+自習枠を設けた結果としてアルバイト時間が変わるなら, その経路を含む差を調べるときには参加後の時間をそろえません.</p>
+<p>どの変数が何に影響すると考えたかを矢印で示す図を<a href="../../../fields/regression/reg-causal/causal-structure.html#causal-structure">因果グラフ</a>と呼びます.
+仮定を因果グラフで明示し, その仮定で介入の平均差が求められる理由と感度分析の結果を添えれば, 仮定の下での因果効果として報告できます.</p>
+<h1 id="exercises">演習</h1>
+<h2 id="exercise-reg-purposes-1">Exercise REG-PURPOSES-1</h2>
+<p><strong>データを見てから見つけた関係</strong></p>
+<p>担当者は, 勉強時間・運動時間・アルバイト時間と GPA の散布図を作り,
+関係が目立った運動時間について詳しく調べることにしました.
+この時点の作業を分類してください.
+同じ大学の母集団でも関係が成り立つかを確かめるには, 次にどのような標本を使いますか.</p>
+<details class="protected" data-pass="yakagika">
+<summary>
+回答
+</summary>
+<p>関係を探しながら変数を選んでいるので探索です.
+運動時間と GPA に関係があるという仮説を立て,
+同じ大学の対象学生から新しく偏りなく取った標本で確かめます.
+新しい標本を見る前に, どの条件をそろえ, どの回帰係数を調べるかを決めます.</p>
+</details>
+<h2 id="exercise-reg-purposes-2">Exercise REG-PURPOSES-2</h2>
+<p><strong>予測のために選んだ式から述べられる結果</strong></p>
+<p>担当者は, 勉強時間を含む式から出発して, 候補の変数を 1 つずつ足し, 予測に使う回帰式を選ぶ計画を立てました.
+候補は, 新しいデータへの当てはまりを見積もる規準である <a href="../../../fields/regression/reg-selection/information-criteria.html#information-criteria">AIC</a> か, <a href="../../../fields/regression/reg-selection-more/index.html#other-methods">交差検証</a>で測った誤差で比べます.
+選んだ式で勉強時間の係数が正なら, 「勉強時間は GPA を上げる」と報告する予定です.
+式の選び方と報告したい結果はどの点で食い違いますか.
+予測を目的にする場合と, 介入の効果を求める場合について, それぞれ何を確かめるかを挙げてください.</p>
+<details class="protected" data-pass="yakagika">
+<summary>
+回答
+</summary>
+<p>AIC や交差検証の誤差で比べているのは, GPA を当てるという予測の目的に合う式です.
+勉強時間の係数の符号は, 選ばれた式で他の変数をそろえたときに, 式が表す平均 GPA の差の向きです.
+介入の効果を述べるには, どの変数をそろえると介入の有無を比べられるかという仮定が要ります.</p>
+<p>予測が目的なら, 式の当てはめにも選択にも使わなかったデータで誤差を測り, 新しい学生の GPA をどれだけ正確に当てられるかを報告します.
+介入の効果を求めるなら, 例えば自習枠を設ける場合と設けない場合を比べると決め, その平均差を観測データから求める仮定と根拠を示します.</p>
+</details>
+<h2 id="bibliography">参考文献</h2>
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" data-line-spacing="2" role="list">
+<div id="ref-gelman2020regression" class="csl-entry" role="listitem">
+Gelman, A., Hill, J., &amp; Vehtari, A. (2020). <em>Regression and other stories</em>. Cambridge University Press. <a href="https://doi.org/10.1017/9781139161879">https://doi.org/10.1017/9781139161879</a>
+</div>
+<div id="ref-leek2015what" class="csl-entry" role="listitem">
+Leek, J. T., &amp; Peng, R. D. (2015). What is the question? <em>Science</em>, <em>347</em>(6228), 1314–1315. <a href="https://doi.org/10.1126/science.aaa6146">https://doi.org/10.1126/science.aaa6146</a>
+</div>
+<div id="ref-shmueli2010explain" class="csl-entry" role="listitem">
+Shmueli, G. (2010). To explain or to predict? <em>Statistical Science</em>, <em>25</em>(3), 289–310. <a href="https://doi.org/10.1214/10-STS330">https://doi.org/10.1214/10-STS330</a>
+</div>
+</div>
+  </div>
+  
+  <nav class="chapter-nav-card">
+    <a class="prev" href="../../../courses/dsp/4/num-distance.html" rel="prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">距離と類似度</span>
+    </a>
+    <a class="next" href="../../../courses/dsp/5/reg-intro.html" rel="next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">回帰分析とは何か / 単回帰分析</span>
+    </a>
+</nav>
+
+</article>
+
+
+    <div style="clear: both"></div>
+
+    <div id="footer">
+        <nav class="footer-nav" aria-label="フッターナビゲーション">
+            <a href="../../../">Home</a>
+            <a href="../../../posts.html">Blog</a>
+            <a href="../../../lectures.html">Lecture</a>
+            <a href="../../../research.html">Research</a>
+            <a href="../../../rss.xml">RSS</a>
+            <a href="https://researchmap.jp/k-akagi" target="_blank" rel="noopener">researchmap</a>
+        </nav>
+        <p class="footer-copy">&copy; yakagika &middot; Site generated by
+            <a href="http://jaspervdj.be/hakyll">Hakyll</a>.</p>
+    </div>
+</div>
+
+
+    <button id="back-to-top" class="back-to-top" type="button" aria-label="ページ先頭へ戻る" title="先頭へ戻る">↑</button>
+
+    <!-- GUID -->
+    <div style="display: none">ce0f13b2-4a83-4c1c-b2b9-b6d18f4ee6d2</div>
+
+
+
+
+    <!-- JavaScript TOC generator (only runs on lecture pages) -->
+    <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      var path = window.location.pathname;
+      var navLinks = document.querySelectorAll('.drawer-menu > a');
+      navLinks.forEach(function(link) {
+        var href = link.getAttribute('href');
+        if (href === path || (href === '/' && path === '/index.html')) {
+          link.classList.add('active');
+        }
+      });
+    });
+    </script>
+    <!-- 外部リンクを別タブで開く -->
+    <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      document.querySelectorAll('a[href]').forEach(function(link) {
+        var href = link.getAttribute('href');
+        if (!href) return;
+        if (href.charAt(0) === '#') return;
+        if (/^(mailto:|tel:|javascript:)/i.test(href)) return;
+        try {
+          var url = new URL(href, window.location.href);
+          if (url.host && url.host !== window.location.host) {
+            link.setAttribute('target', '_blank');
+            link.setAttribute('rel', 'noopener noreferrer');
+            link.classList.add('external-link');
+          }
+        } catch (e) { /* invalid URL — leave as-is */ }
+      });
+    });
+    </script>
+    <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      var tocContainer = document.getElementById('lecture-toc');
+      if (!tocContainer) return;
+
+      var mode = tocContainer.getAttribute('data-mode') || 'single';
+
+      // メインコンテンツから h2, h3, h4 を抽出して階層ULを返す
+      function buildHeadingsList(content) {
+        var headings = content.querySelectorAll('h1[id], h2, h3, h4');
+        if (headings.length === 0) return null;
+
+        var rootList = document.createElement('ul');
+        rootList.classList.add('toc-root');
+        var currentULs = [rootList, null, null];
+
+        headings.forEach(function(heading) {
+          if (heading.closest('li')) return;
+
+          var level = Number(heading.tagName.slice(1)) - 1;
+          if (!heading.id) return;
+
+          var parentUL = null;
+          for (var i = level; i >= 0; i--) {
+            if (currentULs[i]) { parentUL = currentULs[i]; break; }
+          }
+          if (!parentUL) parentUL = rootList;
+
+          var li = document.createElement('li');
+          li.classList.add('toc-item', 'toc-level-' + (level + 1));
+
+          var row = document.createElement('div');
+          row.classList.add('toc-row');
+
+          var toggle = document.createElement('span');
+          toggle.classList.add('toc-toggle');
+          toggle.textContent = '▾';
+
+          var anchor = document.createElement('a');
+          // Pandoc は `::: note` + 見出し の組み合わせを <section id="..." class="note">
+          // 内の <hN> として出力するため, 見出し自身に id が無い場合は
+          // 親 section の id を辿る.
+          var anchorId = heading.id;
+          if (!anchorId) {
+            var parentSection = heading.closest('section[id]');
+            if (parentSection) anchorId = parentSection.id;
+          }
+          anchor.href = '#' + anchorId;
+          anchor.textContent = heading.textContent;
+
+          row.appendChild(toggle);
+          row.appendChild(anchor);
+          li.appendChild(row);
+          parentUL.appendChild(li);
+
+          var childUL = document.createElement('ul');
+          childUL.classList.add('toc-sublist');
+          li.appendChild(childUL);
+          currentULs[level + 1] = childUL;
+
+          for (var j = level + 2; j < currentULs.length; j++) {
+            currentULs[j] = null;
+          }
+
+          toggle.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            li.classList.toggle('collapsed');
+          });
+        });
+
+        rootList.querySelectorAll('li.toc-item').forEach(function(li) {
+          var sub = li.querySelector(':scope > ul.toc-sublist');
+          if (!sub || sub.children.length === 0) {
+            li.classList.add('no-children');
+            if (sub) sub.remove();
+          }
+        });
+
+        return rootList;
+      }
+
+      // シリーズ項目にトグルクリックのイベントを設定
+      function attachSeriesToggleEvents() {
+        tocContainer.querySelectorAll('.toc-series-item > .toc-row > .toc-toggle').forEach(function(toggle) {
+          toggle.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            toggle.closest('.toc-series-item').classList.toggle('collapsed');
+          });
+        });
+      }
+
+      var content = document.querySelector('article') || document.getElementById('content') || document.body;
+
+      if (mode === 'series') {
+        // シリーズモード: 全章リストは既にサーバーで描画済み
+        // 現在の章のみ見出しを展開
+        var currentLi = tocContainer.querySelector('.toc-series-item.current');
+        var allSeriesItems = tocContainer.querySelectorAll('.toc-series-item');
+
+        if (currentLi) {
+          var sublistContainer = currentLi.querySelector(':scope > ul.toc-sublist');
+          var headingsList = buildHeadingsList(content);
+          if (headingsList && sublistContainer) {
+            // buildHeadingsList の中身を sublistContainer に移す
+            while (headingsList.firstChild) {
+              sublistContainer.appendChild(headingsList.firstChild);
+            }
+          }
+        }
+
+        // 現在の章以外は折りたたむ
+        allSeriesItems.forEach(function(li) {
+          if (li !== currentLi && !li.contains(currentLi)) {
+            li.classList.add('collapsed');
+          }
+        });
+
+        // 子要素のない章 (現在の章で見出しがない場合、および他の章) のトグルは非表示
+        allSeriesItems.forEach(function(li) {
+          var sub = li.querySelector(':scope > ul.toc-sublist');
+          if (!sub || sub.children.length === 0) {
+            li.classList.add('no-children');
+          }
+        });
+
+        attachSeriesToggleEvents();
+      } else {
+        // 単一ページモード (post)
+        var headingsList = buildHeadingsList(content);
+        if (headingsList) {
+          tocContainer.appendChild(headingsList);
+        }
+      }
+
+      // ----------------------------------------
+      // スクロールスパイ: 表示中の見出しを TOC でハイライト
+      // ----------------------------------------
+      var headings = content.querySelectorAll('h2, h3, h4');
+      if (headings.length === 0 || typeof IntersectionObserver === 'undefined') return;
+
+      var idToTocItem = new Map();
+      headings.forEach(function(h) {
+        if (!h.id) return;
+        var link = tocContainer.querySelector('a[href="#' + CSS.escape(h.id) + '"]');
+        if (link) {
+          var li = link.closest('.toc-item') || link.closest('li');
+          if (li) idToTocItem.set(h.id, li);
+        }
+      });
+
+      var visible = new Set();
+      var lastActive = null;
+      var prefersReducedMotion = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var observer = new IntersectionObserver(function(entries) {
+        entries.forEach(function(e) {
+          if (e.isIntersecting) visible.add(e.target.id);
+          else visible.delete(e.target.id);
+        });
+
+        // ドキュメント順で最初に可視な見出しをアクティブに
+        var firstVisible = null;
+        for (var i = 0; i < headings.length; i++) {
+          if (visible.has(headings[i].id)) {
+            firstVisible = headings[i].id;
+            break;
+          }
+        }
+        if (!firstVisible) return;
+
+        var tocItem = idToTocItem.get(firstVisible);
+        if (!tocItem || tocItem === lastActive) return;
+
+        if (lastActive) lastActive.classList.remove('toc-active');
+        tocItem.classList.add('toc-active');
+        lastActive = tocItem;
+
+        // TOC を必要なときだけスクロール
+        tocItem.scrollIntoView({
+          block: 'nearest',
+          behavior: prefersReducedMotion ? 'auto' : 'smooth'
+        });
+      }, {
+        // ヘッダー (60px) を除いた上部 〜 画面下から60% を判定領域とする
+        rootMargin: '-80px 0px -60% 0px',
+        threshold: 0
+      });
+
+      headings.forEach(function(h) { if (h.id) observer.observe(h); });
+    });
+    </script>
+     <script>
+  document.addEventListener("DOMContentLoaded", function() {
+    // すべての <pre><code> 要素を走査
+    const codeBlocks = document.querySelectorAll('pre code');
+    codeBlocks.forEach(function(codeBlock) {
+      // 親<pre>要素を取得 (配置は CSS の .copy-btn / pre 側で行う)
+      const pre = codeBlock.parentNode;
+
+      // コピーボタンを作成
+      const copyButton = document.createElement('button');
+      copyButton.type = 'button';
+      copyButton.className = 'copy-btn';
+      copyButton.textContent = 'Copy';
+
+      // クリックされたらクリップボードにコピー
+      copyButton.addEventListener('click', function() {
+        const codeText = codeBlock.innerText;
+        navigator.clipboard.writeText(codeText).then(function() {
+          copyButton.textContent = 'Copied!';
+          setTimeout(function() {
+            copyButton.textContent = 'Copy';
+          }, 2000);
+        }, function(err) {
+          console.error('Failed to copy: ', err);
+        });
+      });
+
+      // ボタンを <pre> の子要素として挿入
+      pre.appendChild(copyButton);
+    });
+  });
+  </script>
+  <script>
+    function toggleMenu() {
+      var nav = document.getElementById('navigation');
+      var overlay = document.getElementById('menu-overlay');
+      var hamburger = document.querySelector('.hamburger');
+      nav.classList.toggle('open');
+      overlay.classList.toggle('open');
+      var isOpen = nav.classList.contains('open');
+      hamburger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    }
+  </script>
+  <script>
+    // パスワード保護付き details (回答例用)
+    document.addEventListener("DOMContentLoaded", function () {
+      document.querySelectorAll('details.protected').forEach(function (det) {
+        var pass = det.getAttribute('data-pass') || '';
+        var summary = det.querySelector('summary');
+        if (!summary) return;
+
+        var gate = document.createElement('div');
+        gate.className = 'pass-gate';
+        gate.innerHTML =
+          '<label>合言葉: <input type="password" autocomplete="off" spellcheck="false"></label>' +
+          '<button type="button">解除</button>' +
+          '<span class="pass-error" hidden>合言葉が違います</span>';
+        summary.insertAdjacentElement('afterend', gate);
+
+        var input = gate.querySelector('input');
+        var button = gate.querySelector('button');
+        var errorMsg = gate.querySelector('.pass-error');
+
+        function tryUnlock() {
+          if (input.value === pass) {
+            det.classList.add('unlocked');
+            errorMsg.hidden = true;
+          } else {
+            errorMsg.hidden = false;
+            input.select();
+          }
+        }
+
+        button.addEventListener('click', tryUnlock);
+        input.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') { e.preventDefault(); tryUnlock(); }
+        });
+
+        det.addEventListener('toggle', function () {
+          if (det.open && !det.classList.contains('unlocked')) {
+            input.focus();
+          }
+        });
+      });
+    });
+  </script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      var mathElements = document.querySelectorAll('.math');
+      for (var i = 0; i < mathElements.length; i++) {
+        var texText = mathElements[i].firstChild
+        if (mathElements[i].tagName == "SPAN") {
+            try {
+              katex.render( texText.data
+                          , mathElements[i]
+                          , { displayMode: mathElements[i].classList.contains("display")
+                            , throwOnError: true
+                           }
+                          );
+            } catch (e) {
+              // 1 つの数式のエラーで残り全ての数式が生 TeX のまま残らないようにする
+              console.error('KaTeX render error:', e.message, texText.data);
+            }
+          }
+      }
+    });
+  </script>
+
+  <!-- 見出しアンカーリンク + Back to top -->
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      // 記事見出しに hover で現れる # パーマリンクを付与
+      document.querySelectorAll('article h2[id], article h3[id]').forEach(function (h) {
+        var a = document.createElement('a');
+        a.className = 'heading-anchor';
+        a.href = '#' + h.id;
+        a.setAttribute('aria-label', 'このセクションへのリンク');
+        a.textContent = '#';
+        h.appendChild(a);
+      });
+
+      // Back to top: スクロール量に応じて表示
+      var btt = document.getElementById('back-to-top');
+      if (btt) {
+        var onScroll = function () {
+          if (window.pageYOffset > 600) btt.classList.add('visible');
+          else btt.classList.remove('visible');
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+        btt.addEventListener('click', function () {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+
+      // 透過図の判定: 実際に透明ピクセルが多い図にだけ .figure-alpha を付ける
+      // (ダークモードで CSS が明色カードを敷く。不透明なスクショ等は対象外)
+      var checkAlpha = function (img) {
+        var w = img.naturalWidth, h = img.naturalHeight;
+        if (!w || !h) return;
+        try {
+          var s = Math.min(1, 100 / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * s)), ch = Math.max(1, Math.round(h * s));
+          var c = document.createElement('canvas');
+          c.width = cw; c.height = ch;
+          var ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, cw, ch);
+          var d = ctx.getImageData(0, 0, cw, ch).data;
+          var total = cw * ch, trans = 0;
+          for (var i = 3; i < d.length; i += 4) { if (d[i] < 250) trans++; }
+          if (trans / total > 0.10) img.classList.add('figure-alpha');
+        } catch (e) { /* CORS 等: スキップ */ }
+      };
+      document.querySelectorAll('#content img').forEach(function (img) {
+        if (img.complete && img.naturalWidth) checkAlpha(img);
+        else img.addEventListener('load', function () { checkAlpha(img); });
+      });
+    });
+  </script>
+
+  </body>
+</html>

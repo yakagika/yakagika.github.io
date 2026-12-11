@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light">
+
+    <!-- 配色: 既定は Light. OS の配色設定 (prefers-color-scheme) には追従しない.
+         localStorage['theme'] に手動選択 (ヘッダの Light/Dark トグル) があれば
+         そちらを使う. 描画前に <html> へ .dark を付けるため <head> の早い位置で
+         同期実行する (FOUC 回避). CSS 側は html.dark で暗色トークンを定義している. -->
+    <script>
+      (function () {
+        function stored() {
+          var t = null;
+          try { t = localStorage.getItem('theme'); } catch (e) {}
+          return (t === 'dark' || t === 'light') ? t : null;
+        }
+        function current() { return stored() || 'light'; }
+
+        function paint(mode) {
+          document.documentElement.classList.toggle('dark', mode === 'dark');
+          var btns = document.querySelectorAll('.theme-toggle button');
+          for (var i = 0; i < btns.length; i++) {
+            btns[i].setAttribute('aria-pressed',
+              btns[i].getAttribute('data-theme') === mode ? 'true' : 'false');
+          }
+        }
+
+        paint(current());
+
+        window.__setTheme = function (mode) {
+          try { localStorage.setItem('theme', mode); } catch (e) {}
+          paint(mode);
+        };
+
+        document.addEventListener('DOMContentLoaded', function () {
+          paint(current());  // ボタンの aria-pressed を初期同期
+          document.querySelectorAll('.theme-toggle button').forEach(function (b) {
+            b.addEventListener('click', function () {
+              window.__setTheme(b.getAttribute('data-theme'));
+            });
+          });
+        });
+      })();
+    </script>
+    <title>一般化線形モデル / ロジスティック回帰分析 | yakagika</title>
+
+    <!-- Stylesheets. -->
+    <link rel="stylesheet" type="text/css" href="../../../style.css?v=1796957064">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- M PLUS 1 Code: 和文も等幅. 本文もコードも同一書体で組む.
+         未収録の稀な字だけ Noto Sans JP へ落ちる (base.css の --font-mono). -->
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+1+Code:wght@400;500;700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+    <!-- RSS. -->
+    <link rel="alternate" type="application/rss+xml" title="yakagika" href="https://yakagika.github.io/rss.xml">
+
+    <!-- Metadata. -->
+
+    <meta name="keywords" content="yakagika Haskell ExchangeAlgebra">
+    <meta name="description" content="目的変数には, GPA のような量的な値のほかに, 単位を取得したかどうかのような 0 か 1 の値, 1 学期の欠席回数のような 0 以上の整数 (個数), 通学時間のような正の連続値があります.">
+    
+    <link rel="canonical" href="https://yakagika.github.io/fields/regression/reg-glm/index.html">
+
+    
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.0/dist/katex.min.css" integrity="sha384-Xi8rHCmBmhbuyyhbI88391ZKP2dmfnOl4rT9ZfRI7mLTdk1wblIUnrIq35nqwEvC" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.0/dist/katex.min.js" integrity="sha384-X/XCfMm41VSsqRNQgDerQczD69XqmjOOOwYQvr/uuC+j4OPoNhVgjdGFwhvN02Ja" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.0/dist/contrib/auto-render.min.js" integrity="sha384-+XBljXPPiv+OzfbB3cVmLHf4hdUFHlWNZN5spNQ7rmHTXpd7WvJum6fIACpNNfIR" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+    
+
+    <!-- favicon と apple-touch-icon. 元は scripts/ogp/icon.svg (作り直しは scripts/ogp/render-icon.sh). -->
+    <link rel="icon" href="../../../favicon.ico" sizes="48x48 32x32 16x16" />
+    <link rel="apple-touch-icon" href="../../../images/apple-touch-icon.png" />
+    <!-- OGP と Twitter Card: URL を共有したときのリンクのカード. タイトル, 要約, 固定の画像を出す.
+         X は summary_large_image のカードにタイトルと要約を出さないので, summary (小さな正方形の画像) にする.
+         画像はサイト共通の 1 枚 (images/ogp-square.png). 元は scripts/ogp/icon.svg で, favicon と同じ図柄. -->
+    <meta property="og:site_name" content="yakagika" />
+    <meta property="og:locale" content="ja_JP" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="一般化線形モデル / ロジスティック回帰分析" />
+    <meta property="og:url" content="https://yakagika.github.io/fields/regression/reg-glm/index.html" />
+    <meta property="og:image" content="https://yakagika.github.io/images/ogp-square.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="1200" />
+    <meta property="og:image:alt" content="yakagika" />
+    <meta name="twitter:card" content="summary" />
+    <!-- 構造化データ (JSON-LD). 中身は src/StructuredData.hs が作る. noindex のページには出さない. -->
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","author":{"@id":"https://yakagika.github.io/#person"},"image":"https://yakagika.github.io/images/ogp-square.png","inLanguage":"ja","name":"一般化線形モデル / ロジスティック回帰分析","url":"https://yakagika.github.io/courses/dsp/5/reg-glm.html"}</script>
+    
+      <meta property="og:description" content="目的変数には, GPA のような量的な値のほかに, 単位を取得したかどうかのような 0 か 1 の値, 1 学期の欠席回数のような 0 以上の整数 (個数), 通学時間のような正の連続値があります." />
+    
+  </head>
+
+  <body>
+
+    <!-- ハンバーガーメニューのボタン（小画面時に表示） -->
+     <!-- ヘッダーを上部に固定し、その中にハンバーガーを配置 -->
+    <header class="site-header">
+      <div class="site-title">
+        <a href="../../../" class="site-brand" aria-label="Home">
+          <span class="site-mark" aria-hidden="true">▮</span>
+          <span class="site-word">yakagika</span>
+        </a>
+      </div>
+      <div class="header-right">
+        <div class="theme-toggle" role="group" aria-label="配色">
+          <button type="button" data-theme="light" aria-pressed="true">Light</button>
+          <button type="button" data-theme="dark" aria-pressed="false">Dark</button>
+        </div>
+        <div class="hamburger" onclick="toggleMenu()" aria-label="メニュー" aria-expanded="false" role="button" tabindex="0">☰</div>
+      </div>
+    </header>
+
+    <!-- メニュー展開時のオーバーレイ -->
+    <div id="menu-overlay" class="menu-overlay" onclick="toggleMenu()"></div>
+
+    <!-- ナビゲーションに drawer-menu クラスを付与 -->
+    <nav id="navigation" class="drawer-menu" aria-label="サイトナビゲーション">
+      <h2>Contents</h2>
+      <a href="../../../">Home</a>
+      <a href="../../../posts.html">Blog</a>
+      <a href="../../../lectures.html">Lecture</a>
+      <a href="../../../research.html">Research</a>
+      <a href="../../../lectures/seminar.html">Seminar</a>
+      <a href="../../../contact.html">Contact</a>
+      <!-- <a href="/cv.html">CV</a> -->
+
+      <h2>Links</h2>
+      <a href="http://github.com/yakagika" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://researchmap.jp/k-akagi" target="_blank" rel="noopener">researchmap</a>
+
+      
+      
+      <div id="lecture-toc" data-mode="series">
+  <h2>Index</h2>
+  <a href="../../../courses/dsp/index.html">データサイエンス実践</a>
+  <ul class="toc-root">
+    
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/guide.html">第 1 回 本資料の読み方</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/2/design-process.html">第 2 回 分析設計: データ分析の進め方</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/3/vis-basic.html">第 3 回 データの可視化</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/4/num-summary.html">第 4 回 データの数値化</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item current-block">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/5/reg-purposes.html">第 5 回 回帰分析</a>
+      </div>
+      
+      <ul class="toc-sublist">
+        <li class="toc-item toc-series-item no-children">
+  <div class="toc-row">
+    <span class="toc-toggle">▾</span>
+    <a href="../../../courses/dsp/5/reg-purposes.html">目的によって変わる回帰分析の方法</a>
+    
+  </div>
+  
+</li>
+<li class="toc-item toc-series-item no-children">
+  <div class="toc-row">
+    <span class="toc-toggle">▾</span>
+    <a href="../../../courses/dsp/5/reg-intro.html">回帰分析とは何か / 単回帰分析</a>
+    
+  </div>
+  
+</li>
+<li class="toc-item toc-series-item no-children">
+  <div class="toc-row">
+    <span class="toc-toggle">▾</span>
+    <a href="../../../courses/dsp/5/reg-multiple.html">重回帰分析と偏回帰係数 / 重回帰分析</a>
+    
+  </div>
+  
+</li>
+<li class="toc-item toc-series-item no-children">
+  <div class="toc-row">
+    <span class="toc-toggle">▾</span>
+    <a href="../../../courses/dsp/5/reg-prediction.html">予測とは何か / 未使用のデータで予測の誤差を測る</a>
+    
+  </div>
+  
+</li>
+<li class="toc-item toc-series-item current">
+  <div class="toc-row">
+    <span class="toc-toggle">▾</span>
+    <a href="../../../courses/dsp/5/reg-glm.html" aria-current="page">一般化線形モデル / ロジスティック回帰分析</a>
+    
+  </div>
+  <ul class="toc-sublist"></ul>
+</li>
+
+      </ul>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/6/ml-overview.html">第 6 回 機械学習の枠組みと決定木</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/7/ml-clustering.html">第 7 回 クラスタリングとパターン発見</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/8/ml-network.html">第 8 回 ニューラルネットワークと Transformer</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/9/nlp-processing.html">第 9 回 自然言語処理</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/10/img-recognition.html">第 10 回 画像認識</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/capstone.html">第 11 回 総合実習 1</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/capstone.html">第 12 回 総合実習 2</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/capstone.html">第 13 回 発表回</a>
+      </div>
+      
+    </li>
+    
+    <li class="toc-item toc-series-item no-children">
+      <div class="toc-row">
+        <span class="toc-toggle">▾</span>
+        <a href="../../../courses/dsp/selected.html">選択資料</a>
+      </div>
+      
+    </li>
+    
+  </ul>
+</div>
+
+    </nav>
+
+    <div id="content">
+    <article>
+  <header class="article-header">
+    <a href="../../../courses/dsp/index.html">データサイエンス実践</a>
+    <a href="../../../courses/dsp/5/reg-purposes.html">第 5 回 回帰分析</a>
+    <h1 class="article-title">一般化線形モデル / ロジスティック回帰分析</h1>
+  </header>
+  <nav class="chapter-nav-card">
+    <a class="prev" href="../../../courses/dsp/5/reg-prediction.html" rel="prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">予測とは何か / 未使用のデータで予測の誤差を測る</span>
+    </a>
+    <a class="next" href="../../../courses/dsp/6/ml-overview.html" rel="next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">人工知能の歴史と機械学習の枠組み</span>
+    </a>
+</nav>
+
+  
+  
+  <div class="lesson-body">
+    <p>目的変数には, GPA のような量的な値のほかに, 単位を取得したかどうかのような 0 か 1 の値, 1 学期の欠席回数のような 0 以上の整数 (個数), 通学時間のような正の連続値があります.
+<a href="../../../fields/regression/reg-ols/index.html#population-model">母回帰式と誤差</a>で扱った線形回帰では, 説明変数の値が同じ観測の目的変数は, 回帰式の一次式の値を平均とする正規分布に従い, その分散は説明変数の値によらず等しいと仮定しました.
+この仮定のまま欠席回数や単位の取得を表すと, 一次式の値が負になったり 1 を超えたりして, 個数や確率として読めない平均が出ます.
+欠席回数のように平均が大きいほどばらつきも大きい目的変数では, 分散が等しいという仮定も成り立ちません.</p>
+<p><strong>一般化線形モデル</strong> (generalized linear model, GLM) では, 目的変数の種類に合わせて確率分布を選び, その分布の平均を説明変数の一次式と関数で結び付けます.
+<span class="citation" data-cites="kubo2012mcmc">久保 (<a href="#ref-kubo2012mcmc" role="doc-biblioref">2012, p. 6</a>)</span> は, データのばらつきを等分散の正規分布で表す線形モデルを, 正規分布以外の確率分布も扱えるように拡張したものとして一般化線形モデルを位置付けています.
+同じ頁で, 線形モデルは確率分布を等分散の正規分布とした一般化線形モデルの一部だと述べています.</p>
+<p>本稿では, まず 0 か 1 の目的変数で, 線形回帰の当てはめ値が確率として読めないことを確かめます.
+そのうえで一般化線形モデルを構成する 3 つの要素を説明し, 個数や正の連続値を含めて, 目的変数の種類ごとに使う分布の一覧を示します.
+最後に, 0 か 1 の目的変数に使うロジスティック回帰と, その係数の読み方を扱います.</p>
+<h1 id="binary-response">二値の応答の平均と確率</h1>
+<p>最初に, 目的変数が 0 か 1 の 2 値をとる場合を考えます.
+同じ時間だけ勉強し, 同じ時間だけアルバイトをする学生のうち, どれくらいの割合で単位を取得するのでしょうか.</p>
+<h2 id="同じ条件の学生の平均">同じ条件の学生の平均</h2>
+<p>学生の勉強時間とアルバイト時間をまとめて <span class="math inline">X</span> と書きます.
+単位を取得したかどうかを表す目的変数を <span class="math inline">Y</span> とし, 取得したときは <span class="math inline">Y=1</span>, 取得しなかったときは <span class="math inline">Y=0</span> とします.
+例えば, 勉強時間とアルバイト時間がそれぞれ同じ学生 10 人のうち, 4 人が単位を取得したとします.
+10 人の <span class="math inline">Y</span> の平均は <span class="math inline">(4 \times 1 + 6 \times 0)/10 = 0.4</span> で, この 10 人の取得割合に等しくなります.</p>
+<p>母集団でも, 条件 <span class="math inline">X</span> をそろえて考えます.
+<span class="math inline">Y</span> が 1 と 0 をとる確率でそれぞれの値を重み付けすると, 条件つき期待値は次のようになります.</p>
+<p><span class="math display">
+\begin{aligned}
+E(Y \mid X)
+&amp;= 1 \times P(Y=1 \mid X) + 0 \times P(Y=0 \mid X) \\
+&amp;= P(Y=1 \mid X).
+\end{aligned}
+</span></p>
+<p>したがって, 勉強時間とアルバイト時間が同じ学生の母集団での平均を推定することは,
+その条件の学生が単位を取得する確率を推定することです.</p>
+<h2 id="線形回帰の当てはめ値の範囲">線形回帰の当てはめ値の範囲</h2>
+<p>上限が 4 点の GPA を一次式で予測すると, 予測値が 4 点を超えることがあります.
+<a href="../../../courses/dsp/5/reg-prediction.html#test-prediction-intervals">GPA を予測した例</a>では, テストデータの 1 人でこのような値が出ました.
+単位の取得を 0 と 1 で記録したとき, 同じように一次式の値が範囲を外れると, その値を取得確率として読めるでしょうか.</p>
+<p>確率は 0 から 1 の間の値をとります.
+一方, 勉強時間の一次式で取得確率を表すと, 傾きが 0 でない限り, 式の値をあらゆる勉強時間について
+0 から 1 の間に収める仕組みはありません.</p>
+<p>練習用の架空のデータには, 学生 200 人について, 週あたりの勉強時間とアルバイト時間, ある科目の単位を取得したかどうかを記録しています.
+次の図には, このデータに勉強時間だけを説明変数とする線形回帰を当てはめた結果を示します.</p>
+<figure>
+<img src="../../../images/dsp/ch5/credit-ols.png" alt="勉強時間と単位の取得の観測値に線形回帰の直線を重ねた図" />
+<figcaption aria-hidden="true">勉強時間と単位の取得の観測値に線形回帰の直線を重ねた図</figcaption>
+</figure>
+<p>観測値は縦軸の 0 と 1 の 2 本の線の上にだけあり, 勉強時間が長い学生ほど 1 の線の上に多くいます.
+回帰直線の傾きは週 1 時間あたり約 0.077 です.
+当てはめ値は観測した 200 人のうち 6 人で 0 未満, 15 人で 1 を超えます.
+直線が 0 と交わるのは週約 1.15 時間, 1 と交わるのは週約 14.09 時間で, 6 人は 0 との交点より左側に, 15 人は 1 との交点より右側にいます.</p>
+<p>観測された勉強時間の範囲内でも確率として読めない値が出るため,
+単位の取得を扱うモデルでは, 勉強時間の一次式と取得確率を, 値が 0 から 1 に収まる関数で結び付けます.
+どの関数を使うかは, 目的変数がどの分布に従うと考えるかによって決まります.</p>
+<h1 id="glm-components">一般化線形モデルの 3 つの要素</h1>
+<p><a href="#binary-response">二値の応答の平均と確率</a>では, 取得確率を勉強時間の一次式で直接表すと, 確率の範囲を外れる値が出ることを確かめました.
+一般化線形モデルでは, 目的変数が従う分布と, その分布の平均を一次式に結び付ける関数を分けて指定します.
+<span class="citation" data-cites="kubo2012mcmc">久保 (<a href="#ref-kubo2012mcmc" role="doc-biblioref">2012, pp. 47, 64</a>)</span> は, 一般化線形モデルを, 確率分布, 線形予測子, リンク関数の 3 つを指定して作る統計モデルとして説明しています.
+本稿では, 確率分布を応答の分布と呼びます.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>要素</th>
+<th>役割</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>応答の分布</strong></td>
+<td>説明変数の値が与えられたときに, 目的変数 <span class="math inline">Y_i</span> がどの確率分布に従うかを定めます. その分布の平均 (条件つき平均) を <span class="math inline">\mu_i=E(Y_i\mid x_i)</span> と書きます.</td>
+</tr>
+<tr class="even">
+<td><strong>線形予測子</strong></td>
+<td>説明変数の一次式 <span class="math inline">\eta_i=\beta_0+\beta_1x_{i1}+\cdots+\beta_kx_{ik}</span> です.</td>
+</tr>
+<tr class="odd">
+<td><strong>リンク関数</strong></td>
+<td>条件つき平均 <span class="math inline">\mu_i</span> を線形予測子に結び付ける関数 <span class="math inline">g</span> です. <span class="math inline">g(\mu_i)=\eta_i</span> と置きます.</td>
+</tr>
+</tbody>
+</table>
+<p>線形予測子の「線形」は, 係数について一次式であることを指します.
+<span class="citation" data-cites="kubo2012mcmc">久保 (<a href="#ref-kubo2012mcmc" role="doc-biblioref">2012, p. 47</a>)</span> は, <span class="math inline">\beta_1+\beta_2x_i+\beta_3x_i^2</span> のように説明変数の 2 乗を含む式も, 係数 <span class="math inline">\beta_1, \beta_2, \beta_3</span> の線形結合なので線形予測子になると説明しています.</p>
+<p>リンク関数の逆関数 <span class="math inline">g^{-1}</span> を使うと, 平均は <span class="math inline">\mu_i=g^{-1}(\eta_i)</span> で求まります.
+線形予測子は係数と説明変数の値によって, 負の値も大きな正の値もとります.
+リンク関数は, 線形予測子がどんな値をとっても, 平均が目的変数の範囲 (確率なら 0 から 1, 個数なら 0 以上) に収まるように選びます.</p>
+<p>正規分布を仮定した線形回帰も, 一般化線形モデルの一つです.
+応答の分布を正規分布とし, リンク関数を <span class="math inline">g(\mu_i)=\mu_i</span> (<strong>恒等リンク</strong>) とすると, 条件つき平均が線形予測子に等しくなり, 線形回帰の式になります <span class="citation" data-cites="kubo2012mcmc">(<a href="#ref-kubo2012mcmc" role="doc-biblioref">久保, 2012, pp. 61–62</a>)</span>.</p>
+<div class="note">
+<p>正規分布を仮定した線形回帰では, 応答の条件つき分布を平均 <span class="math inline">\mu_i</span>, 共通の分散 <span class="math inline">\sigma^2</span> の正規分布とします.
+恒等リンクでは <span class="math inline">\mu_i=\eta_i</span> なので, 平均は一次式の値そのもので, 範囲の制約はありません.</p>
+</div>
+<p>係数は, 選んだ分布のもとで観測値が出る確率 (連続値なら確率密度) を観測ごとに掛け合わせた<strong>尤度</strong>を最大にする<strong>最尤法</strong>で推定します.
+正規分布で分散が一定のときは, 尤度を最大にする係数は残差の二乗和を最小にする係数と一致し, 最尤法と最小二乗法は同じ推定値を与えます <span class="citation" data-cites="kubo2012mcmc">(<a href="#ref-kubo2012mcmc" role="doc-biblioref">久保, 2012, p. 137</a>)</span>.
+観測値を固定して母数を動かす尤度の考え方は<a href="../../../fields/bayes/bayes-intro/bayesian-basics.html#尤度-likelihood">尤度</a>で, その値が最大になる母数を選ぶ手順は<a href="../../../fields/bayes/bayes-intro/bayesian-basics.html#最尤推定-maximum-likelihood-estimation">最尤推定</a>で説明しています.
+ロジスティック回帰の尤度の形は, <a href="#odds-ratio">ロジスティック回帰の係数とオッズ比</a>で具体的に書きます.</p>
+<h1 id="glm-family">一般化線形モデルの全体像</h1>
+<p><a href="#glm-components">一般化線形モデルの 3 つの要素</a>のうち, 線形予測子は目的変数の種類によらず同じ形です.
+目的変数に合わせて選ぶのは, 応答の分布とリンク関数の組です.
+<span class="citation" data-cites="kubo2012mcmc">久保 (<a href="#ref-kubo2012mcmc" role="doc-biblioref">2012, p. 34</a>)</span> は, 分布を選ぶときにデータで確かめる点として, 説明したい量が離散か連続か, 値の範囲, 標本分散と標本平均の関係の 3 つを挙げています.
+例えば, 欠席回数は離散 (0 以上の整数) で上限が決まっておらず, 通学時間は連続で 0 より大きい値だけをとります.</p>
+<p>次の図は, 3 つの要素の関係と, 目的変数の種類ごとに選ぶ分布とリンク関数を並べた模式図です.
+下段の 4 つの小さな図は, 説明変数と平均の関係の形 (赤の線) と観測値の散らばり方 (灰色の点) を描いたもので, 実データではありません.</p>
+<figure>
+<img src="../../../images/fields/regression/reg-glm/glm-overview.png" class="wide" alt="一般化線形モデルの 3 つの要素と, 目的変数の種類ごとの応答の分布とリンク関数を示す模式図" />
+<figcaption aria-hidden="true">一般化線形モデルの 3 つの要素と, 目的変数の種類ごとの応答の分布とリンク関数を示す模式図</figcaption>
+</figure>
+<p>図に挙げた組と, 個数のばらつきが大きいときに使う負の二項分布をまとめると, 次の表になります.
+表は, <span class="citation" data-cites="kubo2012mcmc">久保 (<a href="#ref-kubo2012mcmc" role="doc-biblioref">2012</a>)</span> の分布の一覧 [p. 34] と, 分布ごとによく使うリンク関数の表 [表 6.1, p. 114] をもとに, 目的変数の例と呼び名を本稿で加えたものです.</p>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>目的変数の例</th>
+<th>値の種類と範囲</th>
+<th>応答の分布</th>
+<th>分散と平均の関係</th>
+<th>よく使うリンク関数</th>
+<th>呼び名</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>テストの点数の前回との差</td>
+<td>連続値. 負の値もとる</td>
+<td>正規分布</td>
+<td>分散は平均と関係なく決まる</td>
+<td>恒等 <span class="math inline">g(\mu)=\mu</span></td>
+<td>線形回帰</td>
+</tr>
+<tr class="even">
+<td>単位を取得したか (n 回のうちの成功回数)</td>
+<td>0 か 1 (0 から n の整数)</td>
+<td>二項分布 (n=1 のときはベルヌーイ分布)</td>
+<td>分散は平均で決まる</td>
+<td>ロジット <span class="math inline">g(p)=\log\{p/(1-p)\}</span> (<span class="math inline">p</span> は成功の確率)</td>
+<td>ロジスティック回帰</td>
+</tr>
+<tr class="odd">
+<td>1 学期の欠席回数</td>
+<td>0 以上の整数. 上限は決まっていない</td>
+<td>ポアソン分布</td>
+<td>分散は平均に等しい</td>
+<td>対数 <span class="math inline">g(\mu)=\log\mu</span></td>
+<td>ポアソン回帰</td>
+</tr>
+<tr class="even">
+<td>欠席回数で, ばらつきがポアソン分布より大きいとき</td>
+<td>0 以上の整数</td>
+<td>負の二項分布</td>
+<td>分散は平均より大きい</td>
+<td>対数</td>
+<td>負の二項回帰</td>
+</tr>
+<tr class="odd">
+<td>通学時間</td>
+<td>正の連続値</td>
+<td>ガンマ分布</td>
+<td>平均が大きいほど分散も大きい</td>
+<td>対数</td>
+<td>ガンマ回帰</td>
+</tr>
+</tbody>
+</table>
+<p>表のどの行でも線形予測子は同じ形で, 応答の分布とリンク関数が異なります.
+例えば, 勉強時間 <span class="math inline">x_{i1}</span> とアルバイト時間 <span class="math inline">x_{i2}</span> を説明変数にすると, ロジスティック回帰と線形回帰はどちらも線形予測子 <span class="math inline">\beta_0+\beta_1x_{i1}+\beta_2x_{i2}</span> を使います.
+前者はベルヌーイ分布とロジット, 後者は正規分布と恒等リンクを使います.</p>
+<div class="note">
+<p><strong>正準リンク関数</strong></p>
+<p>分布ごとに, 推定の計算で扱いやすいリンク関数が 1 つ決まっていて, <strong>正準リンク関数</strong>と呼ばれます.
+<span class="citation" data-cites="kubo2012mcmc">久保 (<a href="#ref-kubo2012mcmc" role="doc-biblioref">2012, pp. 48, 114</a>)</span> によると, 二項分布ではロジット, ポアソン分布では対数, 正規分布では恒等が正準リンク関数で, 表のリンク関数もこれに一致します.
+ガンマ分布の正準リンク関数は逆数 <span class="math inline">g(\mu)=1/\mu</span> ですが, 同書は対数リンクほど使いやすくないとして, よく使うリンク関数に対数を挙げています.</p>
+</div>
+<h2 id="log-link-effects">対数リンクと掛け算で表れる効果</h2>
+<p>ポアソン回帰, 負の二項回帰, ガンマ回帰で使う対数リンクでは, 平均は線形予測子を指数関数に通した値です.</p>
+<p><span class="math display">
+\mu_i=\exp(\beta_0+\beta_1x_{i1}+\beta_2x_{i2})
+=\exp(\beta_0)\times\exp(\beta_1x_{i1})\times\exp(\beta_2x_{i2}).
+</span></p>
+<p>指数関数の値は正なので, 係数がどんな値でも平均は 0 より大きくなります.
+<span class="math inline">x_{i2}</span> が同じで <span class="math inline">x_{i1}</span> だけが 1 大きい観測を比べると, 平均は <span class="math inline">\exp(\beta_1)</span> 倍になります.
+線形回帰の係数が平均の差を表すのに対し, 対数リンクの係数は平均の比を表します.
+<span class="citation" data-cites="kubo2012mcmc">久保 (<a href="#ref-kubo2012mcmc" role="doc-biblioref">2012, pp. 48, 58–60</a>)</span> は, 植物の体の大きさが 1 増えると種子数の平均が約 1.08 倍になる例で, 対数リンクでは要因の効果が掛け算で平均に及ぶことを示しています.
+同じデータに恒等リンクを使うと, 効果は足し算になり, 平均が負になりうる別のモデルになることも示しています.
+ロジスティック回帰では, 同じ読み方がオッズについて成り立ちます. 読み方は<a href="#odds-ratio">ロジスティック回帰の係数とオッズ比</a>で扱います.</p>
+<div class="warn">
+<p>目的変数を対数変換してから線形回帰を当てはめることは, 対数リンクの一般化線形モデルとは別のモデルです <span class="citation" data-cites="kubo2012mcmc">(<a href="#ref-kubo2012mcmc" role="doc-biblioref">久保, 2012, pp. 63, 114–115</a>)</span>.
+対数変換した線形回帰は <span class="math inline">\log Y</span> の平均を一次式で表し, 対数リンクは <span class="math inline">Y</span> の平均の対数を一次式で表します.
+個数のように 0 をとる目的変数は, 対数変換そのものができません.</p>
+</div>
+<div class="note">
+<p><strong>割合を目的変数にしないためのオフセット項</strong></p>
+<p>調べた面積や時間の長さ <span class="math inline">A_i</span> が観測ごとに違うとき, 個数 <span class="math inline">y_i</span> を <span class="math inline">A_i</span> で割った密度を目的変数にしたくなります.
+<span class="citation" data-cites="kubo2012mcmc">久保 (<a href="#ref-kubo2012mcmc" role="doc-biblioref">2012, pp. 130–131</a>)</span> は, このような割り算の値を使うと, 1000 打数 300 安打と 10 打数 3 安打を同じ 3 割として扱うように情報が失われ, 割り算の値がどの分布に従うかも分からなくなると述べています.
+代わりに, 平均の個数を面積と単位面積あたりの平均の積で表します <span class="citation" data-cites="kubo2012mcmc">(<a href="#ref-kubo2012mcmc" role="doc-biblioref">久保, 2012, pp. 132–133</a>)</span>.</p>
+<p><span class="math display">
+\mu_i=A_i\exp(\beta_0+\beta_1x_i)=\exp(\beta_0+\beta_1x_i+\log A_i).
+</span></p>
+<p>この式は対数リンクのポアソン回帰で, 線形予測子に係数の付かない項 <span class="math inline">\log A_i</span> が加わります.
+この項を<strong>オフセット項</strong>と呼びます.</p>
+</div>
+<h2 id="一般化線形モデルで表せないばらつき">一般化線形モデルで表せないばらつき</h2>
+<p>一般化線形モデルでは, 説明変数の値が同じ観測は同じ分布に従うと考えます.
+<span class="citation" data-cites="kubo2012mcmc">久保 (<a href="#ref-kubo2012mcmc" role="doc-biblioref">2012, pp. 148–151</a>)</span> は, 二項分布で期待されるより大きなばらつきを<strong>過分散</strong>と呼び, その原因を, データとして測っていない個体差に求めています.
+同書は, 個体ごとの差 <span class="math inline">r_i</span> を線形予測子に加え, <span class="math inline">r_i</span> が平均 0 の正規分布に従うとしたモデルを<strong>一般化線形混合モデル</strong> (GLMM) として説明しています <span class="citation" data-cites="kubo2012mcmc">(<a href="#ref-kubo2012mcmc" role="doc-biblioref">久保, 2012, pp. 151–152</a>)</span>.
+また, 線形モデルから一般化線形モデル, 一般化線形混合モデル, 階層ベイズモデルへと順に拡張する道筋を示しています <span class="citation" data-cites="kubo2012mcmc">(<a href="#ref-kubo2012mcmc" role="doc-biblioref">久保, 2012, p. 6</a>)</span>.
+学生ごとの差を加えたモデルの例は, <a href="../../../fields/bayes/bayes-modeling/overdispersion.html#overdispersion">過分散と個体差</a>と<a href="../../../fields/bayes/bayes-modeling/modeling-individual-variation.html#modeling-individual-variation">個体差のモデリング</a>にあります.</p>
+<p>全体像の表のうち, 次の節では 0 か 1 の目的変数に使うロジスティック回帰を詳しく扱います.
+架空の学生 200 人のデータで係数を推定する手順は<a href="../../../courses/dsp/5/reg-glm.html">ロジスティック回帰分析</a>にあります.</p>
+<h1 id="logistic-regression">ロジスティック回帰</h1>
+<p><a href="#glm-family">一般化線形モデルの全体像</a>の表のうち, 目的変数が 0 か 1 のときに使う組が<strong>ロジスティック回帰</strong>です.
+応答の分布にベルヌーイ分布を, リンク関数にロジットを使います <span class="citation" data-cites="kubo2012mcmc">(<a href="#ref-kubo2012mcmc" role="doc-biblioref">久保, 2012, p. 119</a>)</span>.
+学生 <span class="math inline">i</span> の週あたりの勉強時間を <span class="math inline">x_{i1}</span>, アルバイト時間を <span class="math inline">x_{i2}</span> とし, その条件での取得確率を <span class="math inline">p_i</span> と書きます.</p>
+<table>
+<thead>
+<tr class="header">
+<th>要素</th>
+<th>ロジスティック回帰</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>目的変数</td>
+<td>2 値 (単位の取得 1/0)</td>
+</tr>
+<tr class="even">
+<td>応答の分布</td>
+<td><strong>ベルヌーイ分布</strong> (確率 <span class="math inline">p_i</span> で 1, 確率 <span class="math inline">1-p_i</span> で 0)</td>
+</tr>
+<tr class="odd">
+<td>線形予測子</td>
+<td><span class="math inline">\eta_i=\beta_0+\beta_1x_{i1}+\beta_2x_{i2}</span></td>
+</tr>
+<tr class="even">
+<td>リンク関数</td>
+<td><strong>ロジット</strong> <span class="math inline">g(p_i)=\log\{p_i/(1-p_i)\}</span></td>
+</tr>
+</tbody>
+</table>
+<p><a href="#binary-response">二値の応答の平均と確率</a>で確かめたように, ベルヌーイ分布の条件つき平均 <span class="math inline">\mu_i</span> は取得確率 <span class="math inline">p_i</span> に等しくなります.</p>
+<h2 id="オッズとロジット">オッズとロジット</h2>
+<p>ロジスティック回帰では, 取得確率をロジットで変換してから線形予測子と結び付けます.
+取得確率を <span class="math inline">p</span> とすると, 未取得の確率は <span class="math inline">1-p</span> です.
+<span class="math inline">0 &lt; p &lt; 1</span> のとき, 取得の確率が未取得の確率の何倍かを表す <span class="math inline">p/(1-p)</span> を<strong>オッズ</strong>といいます.
+例えば <span class="math inline">p=0.8</span> なら, 取得のオッズは <span class="math inline">0.8/0.2=4</span> です.
+<span class="math inline">p=0.5</span> なら取得と未取得の確率が等しく, オッズは 1 です.</p>
+<p>ロジットはオッズの自然対数をとる関数で, その値 <span class="math inline">\log(p/(1-p))</span> を<strong>対数オッズ</strong>といいます.
+確率が 0 から 1 までの間で動くと, オッズは 0 から無限大に向かって動きます.
+対数オッズは確率が 0 に近づくと負の無限大に, 1 に近づくと正の無限大に向かいます.
+こうして上限も下限もない尺度に移すと, 対数オッズを線形予測子に等しいと置けます.</p>
+<h2 id="線形予測子から取得確率への変換">線形予測子から取得確率への変換</h2>
+<p>勉強時間とアルバイト時間を説明変数にすると, 対数オッズは次の一次式で表せます.</p>
+<p><span class="math display">
+\log\frac{p_i}{1-p_i}
+= \beta_0 + \beta_1 x_{i1} + \beta_2 x_{i2}.
+</span></p>
+<p>右辺の一次式が線形予測子 <span class="math inline">\eta_i</span> です.
+線形予測子から取得確率を求めるには, 式の両辺を指数関数に通してから <span class="math inline">p_i</span> について解きます.</p>
+<p><span class="math display">
+\begin{aligned}
+\frac{p_i}{1-p_i} &amp;= \exp(\eta_i), \\
+p_i &amp;= \frac{\exp(\eta_i)}{1+\exp(\eta_i)}
+     = \frac{1}{1+\exp(-\eta_i)}.
+\end{aligned}
+</span></p>
+<p>この逆変換を<strong>ロジスティック関数</strong>といいます <span class="citation" data-cites="kubo2012mcmc">(<a href="#ref-kubo2012mcmc" role="doc-biblioref">久保, 2012, pp. 120–121</a>)</span>.
+有限の <span class="math inline">\eta_i</span> に対して分母は 1 より大きいので, 取得確率は 0 より大きく 1 より小さくなります.</p>
+<p>下の模式図は, 線形予測子から取得確率への変換を曲線で表したものです.</p>
+<figure>
+<img src="../../../images/fields/regression/reg-glm/logistic-function.png" alt="線形予測子とロジスティック関数の値の関係" />
+<figcaption aria-hidden="true">線形予測子とロジスティック関数の値の関係</figcaption>
+</figure>
+<p>S 字の曲線は <span class="math inline">\eta_i=0</span> で <span class="math inline">p_i=0.5</span> を通り, <span class="math inline">\eta_i</span> が大きくなるほど 1 に, 小さくなるほど 0 に近づきます.</p>
+<p><a href="../../../courses/dsp/5/reg-intro.html#regression-equation">回帰式と回帰係数</a>でロジスティック回帰を非線形回帰の例に挙げたのは, 確率 <span class="math inline">p_i</span> が説明変数の非線形な関数だからです.
+リンク関数を通した対数オッズは説明変数の一次式なので, ロジスティック回帰は一般化線形モデルに含まれます.</p>
+<h1 id="odds-ratio">ロジスティック回帰の係数とオッズ比</h1>
+<h2 id="アルバイト時間をそろえた比較">アルバイト時間をそろえた比較</h2>
+<p>複数の説明変数が入った回帰式では, ある変数の係数を, ほかの説明変数の値が同じ個体どうしの比較として読みます.
+勉強時間の係数 <span class="math inline">\beta_1</span> を読むときは, アルバイト時間が等しく, 勉強時間が週 1 時間違う学生どうしを比べます.
+複数の変数をそろえる考え方は<a href="../../../courses/dsp/5/reg-multiple.html">重回帰分析と偏回帰係数</a>でも使います.</p>
+<p>アルバイト時間がともに <span class="math inline">w</span> 時間で, 勉強時間が <span class="math inline">s</span> 時間と <span class="math inline">s+1</span> 時間の学生を比べます.
+それぞれのオッズを <span class="math inline">o_s</span>, <span class="math inline">o_{s+1}</span> と書くと, 対数オッズの差は次のようになります.</p>
+<p><span class="math display">
+\begin{aligned}
+\log o_{s+1} - \log o_s
+&amp;= \{\beta_0 + \beta_1(s+1) + \beta_2w\}
+ - \{\beta_0 + \beta_1s + \beta_2w\} \\
+&amp;= \beta_1.
+\end{aligned}
+</span></p>
+<p>差を指数関数に通すとオッズの比になります.</p>
+<p><span class="math display">
+\frac{o_{s+1}}{o_s} = \exp(\beta_1).
+</span></p>
+<p>この <strong>オッズ比</strong> は, アルバイト時間が同じ学生どうしで, 勉強時間が週 1 時間長い学生の取得オッズが
+短い学生の何倍かを表します.
+<span class="math inline">\beta_1=0</span> ならオッズ比は 1 で, <span class="math inline">\beta_1&gt;0</span> なら 1 より大きくなります.
+<a href="#log-link-effects">対数リンクと掛け算で表れる効果</a>で平均が <span class="math inline">\exp(\beta_1)</span> 倍になったのと同じく, ロジスティック回帰ではオッズが <span class="math inline">\exp(\beta_1)</span> 倍になります <span class="citation" data-cites="kubo2012mcmc">(<a href="#ref-kubo2012mcmc" role="doc-biblioref">久保, 2012, pp. 124–125</a>)</span>.</p>
+<h2 id="同じオッズ比に対応する確率の差">同じオッズ比に対応する確率の差</h2>
+<p>同じ週 1 時間の差を比べると, モデル上のオッズ比はどの勉強時間でも一定です.
+確率はオッズ <span class="math inline">o</span> を <span class="math inline">o/(1+o)</span> に変換して求めるため, 確率の差はどの勉強時間を比べるかによって変わります.
+S 字の曲線は確率が 0.5 付近で傾きが大きく, 0 や 1 に近いところでは緩やかです.
+この曲線では, アルバイト時間が同じ学生どうしの勉強時間に週 1 時間の差があっても, 取得確率の差は比べる位置ごとに異なります.</p>
+<p>例えば, オッズ比が 2 のモデルで, 勉強時間が短い方の学生の取得確率が 0.20 なら,
+オッズは 0.25 です. 勉強時間が週 1 時間長い方のオッズは 0.50 で, 確率は約 0.333 です.
+確率の差は約 13.3 パーセントポイントです.
+別の時間帯で, 短い方の取得確率が 0.80 なら, オッズは 4 です.
+長い方のオッズは 8 で, 確率は約 0.889 です. このときの差は約 8.9 パーセントポイントです.</p>
+<p>次の図は, この 2 つの比較を, オッズ比が 2 のモデルの取得確率の曲線の上に描いた模式図です (実データではありません).
+横幅はどちらも週 1 時間ですが, 縦の差は確率が 0.5 に近い左の比較の方が大きくなります.</p>
+<figure>
+<img src="../../../images/fields/regression/reg-glm/odds-ratio-probability.png" alt="オッズ比が 2 のモデルで, 取得確率 0.20 と 0.80 から週 1 時間ずつ増やしたときの確率の差を比べる模式図" />
+<figcaption aria-hidden="true">オッズ比が 2 のモデルで, 取得確率 0.20 と 0.80 から週 1 時間ずつ増やしたときの確率の差を比べる模式図</figcaption>
+</figure>
+<h2 id="標本から係数を推定する方法">標本から係数を推定する方法</h2>
+<p>係数の値を決めると, 学生ごとの条件から取得確率 <span class="math inline">p_i</span> が定まります.
+単位を取得した学生の観測値が出る確率は <span class="math inline">p_i</span>, 取得しなかった学生の観測値が出る確率は <span class="math inline">1-p_i</span> です.
+説明変数の値を与えたときに学生どうしの応答が独立だと仮定すると,
+観測された応答の組み合わせが出る確率を, 学生ごとの確率の積で表せます.</p>
+<p>この積を係数の関数として見たものが, <a href="#glm-components">一般化線形モデルの 3 つの要素</a>で述べた尤度です.
+尤度を最大にする係数 <span class="math inline">\hat\beta_j</span> を最尤法で求め, 推定したオッズ比を <span class="math inline">\exp(\hat\beta_j)</span> で計算します.
+確率の積を対数の和に直して計算する方法は<a href="../../../fields/bayes/bayes-intro/bayesian-basics.html#最尤推定-maximum-likelihood-estimation">最尤推定</a>で説明しています.</p>
+<p><a href="../../../courses/dsp/5/reg-glm.html">ロジスティック回帰分析</a>では, 架空の学生 200 人のデータで係数を最尤法で推定し, オッズ比と取得確率を求めます.</p>
+<h1 id="exercises">演習</h1>
+<h2 id="exercise-reg-glm-1">Exercise REG-GLM-1</h2>
+<p><strong>二値の観測値の平均とリンク関数</strong></p>
+<p>勉強時間とアルバイト時間がそれぞれ同じ学生 20 人のうち, 15 人が単位を取得しました.
+取得を 1, 未取得を 0 とした観測値の平均を求めてください.
+次に, その平均を取得確率として使い, オッズと対数オッズを求めてください.</p>
+<details class="protected" data-pass="yakagika">
+<summary>
+回答
+</summary>
+<p>観測値の平均は <span class="math inline">(15\times 1+5\times 0)/20=0.75</span> です.
+取得確率を <span class="math inline">0.75</span> と置くと, オッズは <span class="math inline">0.75/0.25=3</span> です.
+対数オッズは <span class="math inline">\log 3 \simeq 1.099</span> です.</p>
+</details>
+<h2 id="exercise-reg-glm-2">Exercise REG-GLM-2</h2>
+<p><strong>週 1 時間の差をオッズ比で読む</strong></p>
+<p>あるロジスティック回帰モデルで勉強時間の係数が <span class="math inline">\log(1.5)</span> でした.
+アルバイト時間が等しく, 勉強時間が週 1 時間違う学生どうしについて,
+勉強時間が長い方の取得オッズを短い方の取得オッズで割った値を求めてください.
+短い方の取得確率が 0.5 の場合, 長い方の取得確率はいくつですか.</p>
+<details class="protected" data-pass="yakagika">
+<summary>
+回答
+</summary>
+<p>勉強時間が週 1 時間長い学生の取得オッズは, アルバイト時間の等しい短い方の学生の
+<span class="math inline">\exp(\log(1.5))=1.5</span> 倍です.</p>
+<p>短い方の取得確率が 0.5 なら, オッズは <span class="math inline">0.5/(1-0.5)=1</span> です.
+したがって, 長い方のオッズは <span class="math inline">1.5</span> で, 取得確率は <span class="math inline">1.5/(1+1.5)=0.60</span> です.</p>
+</details>
+<h2 id="exercise-reg-glm-3">Exercise REG-GLM-3</h2>
+<p><strong>目的変数に合う分布とリンク関数を選ぶ</strong></p>
+<p>学生について, 週あたりの勉強時間とアルバイト時間を説明変数とし, 次の 4 つの目的変数をそれぞれ一般化線形モデルで表します.
+それぞれ, 応答の分布とリンク関数を選び, 値の種類と範囲から理由を述べてください.</p>
+<ol type="1">
+<li>期末試験の点数の, 中間試験の点数との差 (負の値もとる)</li>
+<li>就職の内定を得たかどうか</li>
+<li>1 学期の欠席回数</li>
+<li>自宅から大学までの通学時間 (分)</li>
+</ol>
+<p>3 で, 同じ説明変数の値の学生どうしの欠席回数の分散が平均よりかなり大きいときは, 分布をどう選び直しますか.</p>
+<details class="protected" data-pass="yakagika">
+<summary>
+回答
+</summary>
+<ol type="1">
+<li>負の値もとる連続値なので, 正規分布と恒等リンク (線形回帰) です.</li>
+<li>0 か 1 の値なので, ベルヌーイ分布とロジットリンク (ロジスティック回帰) です. 平均が内定を得る確率で, 0 から 1 に収まります.</li>
+<li>0 以上の整数で上限が決まっていないので, ポアソン分布と対数リンク (ポアソン回帰) です. 平均は 0 より大きくなります.</li>
+<li>正の連続値で, 平均が長いほどばらつきも大きいと考えられるので, ガンマ分布と対数リンクです.</li>
+</ol>
+<p>3 で分散が平均よりかなり大きいときは, ポアソン分布の「分散は平均に等しい」という性質と合いません.
+分散が平均より大きくなれる負の二項分布 (対数リンク) を使うか, 学生ごとの差を線形予測子に加えた一般化線形混合モデルを考えます.</p>
+</details>
+<h2 id="bibliography">参考文献</h2>
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" data-line-spacing="2" role="list">
+<div id="ref-kubo2012mcmc" class="csl-entry" role="listitem">
+久保拓弥. (2012). <span class="ja-title">『データ解析のための統計モデリング入門: 一般化線形モデル・階層ベイズモデル・MCMC』</span>. 岩波書店.
+</div>
+</div>
+<h1 class="lesson-block-title" id="reg-logit">ロジスティック回帰分析</h1>
+<p><a href="../../../courses/dsp/5/reg-glm.html">一般化線形モデル</a>では, 取得確率をロジスティック関数で表し, 係数をオッズ比として読む方法を確かめました.
+本稿では, 週あたりの勉強時間とアルバイト時間を使って係数を推定します.
+アルバイト時間が等しい学生どうしで, 勉強時間の違いに対応する取得オッズの比と取得確率の差を求めます.</p>
+<h1 id="credit-data">単位取得データの読み込み</h1>
+<p>練習用の架空のデータには, 学生 200 人について, 1 週間の勉強時間とアルバイト時間, ある科目の単位を取得したかどうかを記録しています.
+<a href="https://github.com/yakagika/yakagika.github.io/blob/main/slds_data/dsp5/credit.csv">単位取得データの CSV</a> をダウンロードし, コードと同じフォルダに <code>credit.csv</code> として保存してください.</p>
+<table>
+<thead>
+<tr class="header">
+<th>列</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Credit</code></td>
+<td>単位を取得した学生は 1, 取得しなかった学生は 0</td>
+</tr>
+<tr class="even">
+<td><code>Study_Hours</code></td>
+<td>1 週間の勉強時間 (時間)</td>
+</tr>
+<tr class="odd">
+<td><code>Part_time_Work</code></td>
+<td>1 週間のアルバイト時間 (時間)</td>
+</tr>
+</tbody>
+</table>
+<p>データを読み込み, 単位を取得した人数と割合を求めます.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> statsmodels.api <span class="im">as</span> sm</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>credit <span class="op">=</span> pd.read_csv(<span class="st">&quot;credit.csv&quot;</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>student_count <span class="op">=</span> <span class="bu">len</span>(credit)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>pass_count <span class="op">=</span> credit[<span class="st">&quot;Credit&quot;</span>].<span class="bu">sum</span>()</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>pass_rate <span class="op">=</span> credit[<span class="st">&quot;Credit&quot;</span>].mean()</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;学生数 </span><span class="sc">{</span>student_count<span class="sc">}</span><span class="ss">&quot;</span>)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;単位を取得した学生数 </span><span class="sc">{</span>pass_count<span class="sc">}</span><span class="ss">&quot;</span>)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;単位の取得割合 </span><span class="sc">{</span>pass_rate<span class="sc">:.2f}</span><span class="ss">&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>学生数 200
+単位を取得した学生数 102
+単位の取得割合 0.51</code></pre>
+<p><code>Credit</code> の平均 0.51 は, 標本全体で単位を取得した割合です.</p>
+<p>まず, 勉強時間だけを説明変数にして, 線形回帰を当てはめます.
+切片を含む直線を最小二乗法で求め, 各学生の勉強時間を代入すると, 何人の当てはめ値が 0 から 1 の範囲を外れるでしょうか.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>study <span class="op">=</span> sm.add_constant(credit[[<span class="st">&quot;Study_Hours&quot;</span>]])</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>linear_fit <span class="op">=</span> sm.OLS(credit[<span class="st">&quot;Credit&quot;</span>], study).fit()</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>fitted <span class="op">=</span> linear_fit.predict(study)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>slope <span class="op">=</span> linear_fit.params[<span class="st">&quot;Study_Hours&quot;</span>]</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;傾き </span><span class="sc">{</span>slope<span class="sc">:.3f}</span><span class="ss">, 0 未満 </span><span class="sc">{</span>(fitted <span class="op">&lt;</span> <span class="dv">0</span>)<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">}</span><span class="ss"> 人, 1 超 </span><span class="sc">{</span>(fitted <span class="op">&gt;</span> <span class="dv">1</span>)<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">}</span><span class="ss"> 人&quot;</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>order <span class="op">=</span> credit[<span class="st">&quot;Study_Hours&quot;</span>].sort_values().index</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>ax.scatter(credit[<span class="st">&quot;Study_Hours&quot;</span>], credit[<span class="st">&quot;Credit&quot;</span>], alpha<span class="op">=</span><span class="fl">0.4</span>)</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>ax.plot(credit.loc[order, <span class="st">&quot;Study_Hours&quot;</span>], fitted.loc[order], color<span class="op">=</span><span class="st">&quot;tab:red&quot;</span>)</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> boundary <span class="kw">in</span> (<span class="dv">0</span>, <span class="dv">1</span>):</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    ax.axhline(boundary, color<span class="op">=</span><span class="st">&quot;gray&quot;</span>, linestyle<span class="op">=</span><span class="st">&quot;:&quot;</span>)</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">&quot;Study hours per week&quot;</span>, ylabel<span class="op">=</span><span class="st">&quot;Credit (0 or 1)&quot;</span>)</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>plt.close(fig)</span></code></pre></div>
+<pre class="text"><code>傾き 0.077, 0 未満 6 人, 1 超 15 人</code></pre>
+<p><a href="#binary-response">二値の応答に一次式を当てはめた図</a>と同じように, 実測点は 0 と 1 に並びます.
+勉強時間順に当てはめ値を結ぶと, 観測した範囲の両端で直線が水平線を越えます.</p>
+<h1 id="fit-logit">statsmodels による係数とオッズ比の推定</h1>
+<h2 id="係数と信頼区間">係数と信頼区間</h2>
+<p>取得確率を 0 から 1 の範囲で表すため, 勉強時間とアルバイト時間を説明変数にしたロジスティック回帰を当てはめます.
+<code>sm.Logit</code> に目的変数と説明変数を渡し, <code>fit()</code> で係数を最尤法によって推定します.
+<code>sm.add_constant</code> は, 切片 <span class="math inline">\beta_0</span> を推定するための 1 の列を先頭に加えます.
+<code>disp=False</code> を指定すると, <code>fit()</code> は最適化の経過を表示せずに結果を返します.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>hours <span class="op">=</span> credit[[<span class="st">&quot;Study_Hours&quot;</span>, <span class="st">&quot;Part_time_Work&quot;</span>]]</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>predictors <span class="op">=</span> sm.add_constant(hours)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>response <span class="op">=</span> credit[<span class="st">&quot;Credit&quot;</span>]</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> sm.Logit(response, predictors).fit(disp<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>intervals <span class="op">=</span> result.conf_int()</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>intervals.columns <span class="op">=</span> [<span class="st">&quot;lower_95&quot;</span>, <span class="st">&quot;upper_95&quot;</span>]</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>coefficient_table <span class="op">=</span> intervals.assign(coefficient<span class="op">=</span>result.params)</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>coefficient_table <span class="op">=</span> coefficient_table[[<span class="st">&quot;coefficient&quot;</span>, <span class="st">&quot;lower_95&quot;</span>, <span class="st">&quot;upper_95&quot;</span>]]</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(coefficient_table.to_string(float_format<span class="op">=</span><span class="st">&quot;</span><span class="sc">{:.3f}</span><span class="st">&quot;</span>.<span class="bu">format</span>))</span></code></pre></div>
+<pre class="text"><code>                coefficient  lower_95  upper_95
+const                -2.166    -3.378    -0.954
+Study_Hours           0.603     0.431     0.775
+Part_time_Work       -0.197    -0.281    -0.112</code></pre>
+<p><code>coefficient</code> は対数オッズの尺度での推定値です.
+<code>lower_95</code> と <code>upper_95</code> は, モデルの仮定のもとで標本の取り方によるばらつきを反映した
+近似的な 95% 信頼区間の両端です.</p>
+<p>勉強時間の係数 <span class="math inline">\hat\beta_1</span> は 0.603 です.
+アルバイト時間が等しい学生どうしで, 勉強時間が週 1 時間長い学生の取得の対数オッズは 0.603 高いと推定されます.
+同じ勉強時間の学生どうしでは, アルバイト時間が週 1 時間長い学生の取得の対数オッズは 0.197 低いと推定されます.</p>
+<p>推定手順と各係数の検定は, 次の出力で確かめられます.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(result.summary())</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;反復回数&quot;</span>, result.mle_retvals[<span class="st">&quot;iterations&quot;</span>])</span></code></pre></div>
+<p>出力の上段から推定方法, 尤度, 収束を示す行を抜き出し, 続けて係数表の見出しと勉強時間の行, 最後に反復回数を示します.</p>
+<pre class="text"><code>Method:                           MLE   Df Model:                            2
+Date:                Mon, 23 Nov 2026   Pseudo R-squ.:                  0.4102
+Time:                        16:11:58   Log-Likelihood:                -81.739
+converged:                       True   LL-Null:                       -138.59
+                     coef    std err          z      P&gt;|z|      [0.025      0.975]
+Study_Hours        0.6028      0.088      6.875      0.000       0.431       0.775
+反復回数 7</code></pre>
+<p>出力の <code>Method</code> は <code>MLE</code> (最尤法), <code>converged</code> は <code>True</code>, 反復回数は 7 です.
+係数を更新する数値計算が収束したかはここで確かめます.
+係数表の <code>z</code> は推定値を標準誤差で割った値で, 勉強時間では 6.875 です.
+<code>P&gt;|z|</code> は母集団の係数が 0 という帰無仮説のもとでの両側 P 値です. 表の 0.000 は小数第 3 位までの丸め表示です.</p>
+<p><code>Log-Likelihood</code> は両方の時間を使った式の最大対数尤度 (−81.739),
+<code>LL-Null</code> は切片だけの式の最大対数尤度 (−138.59) です.
+<code>Pseudo R-squ.</code> の 0.4102 は, この二つの値から <span class="math inline">1-(-81.739)/(-138.59)</span> と計算した疑似決定係数です.
+切片だけの式からの当てはまりの改善を, 対数尤度で表しています.</p>
+<p>同じ 0/1 の応答を, 学生ごとに試行回数 1 の二項分布で表すこともできます.
+<code>Binomial()</code> の既定のリンク関数はロジットなので, 同じ説明変数を渡せば推定する式も共通です.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>binomial_fit <span class="op">=</span> sm.GLM(response, predictors, family<span class="op">=</span>sm.families.Binomial()).fit()</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(np.allclose(result.params, binomial_fit.params))</span></code></pre></div>
+<pre class="text"><code>True</code></pre>
+<p>両方の方法で求めた三つの係数は, 数値計算の許容誤差の範囲で一致します.</p>
+<h2 id="オッズ比と信頼区間">オッズ比と信頼区間</h2>
+<p>推定した係数は, 一方の時間が同じで, もう一方の時間が週 1 時間違う学生どうしの対数オッズの差を表します.
+取得オッズを何倍かで読むには, 対数オッズの差を指数関数に通します.
+係数を指数関数に通した値が, 比べる時間が週 1 時間違う学生どうしのオッズ比です.
+指数関数は単調に増加するので, 信頼区間の下限と上限にも同じ変換を施します.
+オッズ比を示す表には, 勉強時間とアルバイト時間の係数を使います.</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>odds_ratio_table <span class="op">=</span> np.exp(coefficient_table.loc[hours.columns])</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>odds_ratio_table <span class="op">=</span> odds_ratio_table.rename(columns<span class="op">=</span>{<span class="st">&quot;coefficient&quot;</span>: <span class="st">&quot;odds_ratio&quot;</span>})</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(odds_ratio_table.to_string(float_format<span class="op">=</span><span class="st">&quot;</span><span class="sc">{:.3f}</span><span class="st">&quot;</span>.<span class="bu">format</span>))</span></code></pre></div>
+<pre class="text"><code>                odds_ratio  lower_95  upper_95
+Study_Hours          1.827     1.539     2.170
+Part_time_Work       0.821     0.755     0.894</code></pre>
+<p>アルバイト時間が同じ学生どうしで, 勉強時間が週 1 時間長い学生の取得オッズは短い学生の約 1.83 倍です
+(95% 信頼区間は約 1.54 から 2.17).
+勉強時間が同じ学生どうしでは, アルバイト時間が週 1 時間長い学生の取得オッズは短い学生の約 0.82 倍です
+(95% 信頼区間は約 0.76 から 0.89).</p>
+<h1 id="fitted-probabilities">アルバイト時間をそろえた予測確率と分類</h1>
+<h2 id="予測確率の曲線">予測確率の曲線</h2>
+<p>アルバイト時間には標本平均を使い, 勉強時間には標本で観測した最小値から最大値までの値を入れます.
+<code>predict()</code> に渡す表は, 当てはめ時と同じ列順にします.
+<code>const</code> には切片のために 1 を入れます.
+<code>predict()</code> は各行の線形予測子をロジスティック関数に通した確率を返します.</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>mean_work <span class="op">=</span> credit[<span class="st">&quot;Part_time_Work&quot;</span>].mean()</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>study_hours <span class="op">=</span> np.linspace(</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    credit[<span class="st">&quot;Study_Hours&quot;</span>].<span class="bu">min</span>(),</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    credit[<span class="st">&quot;Study_Hours&quot;</span>].<span class="bu">max</span>(),</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    <span class="dv">200</span>,</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>prediction_grid <span class="op">=</span> pd.DataFrame(</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;const&quot;</span>: <span class="fl">1.0</span>,</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;Study_Hours&quot;</span>: study_hours,</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;Part_time_Work&quot;</span>: mean_work,</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>probabilities <span class="op">=</span> result.predict(prediction_grid)</span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="dv">5</span>), layout<span class="op">=</span><span class="st">&quot;constrained&quot;</span>)</span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>ax.plot(study_hours, probabilities, color<span class="op">=</span><span class="st">&quot;#146b8c&quot;</span>, linewidth<span class="op">=</span><span class="fl">2.5</span>)</span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>ax.axhline(<span class="fl">0.5</span>, color<span class="op">=</span><span class="st">&quot;#626262&quot;</span>, linestyle<span class="op">=</span><span class="st">&quot;--&quot;</span>, linewidth<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(</span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a>    xlabel<span class="op">=</span><span class="st">&quot;Study hours per week&quot;</span>,</span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a>    ylabel<span class="op">=</span><span class="st">&quot;Estimated probability of earning credit&quot;</span>,</span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a>    xlim<span class="op">=</span>(study_hours[<span class="dv">0</span>], study_hours[<span class="op">-</span><span class="dv">1</span>]),</span>
+<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a>    ylim<span class="op">=</span>(<span class="dv">0</span>, <span class="dv">1</span>),</span>
+<span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb13-25"><a href="#cb13-25" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb13-26"><a href="#cb13-26" aria-hidden="true" tabindex="-1"></a>plt.close(fig)</span></code></pre></div>
+<figure>
+<img src="../../../images/fields/regression/reg-logit/credit-probability.png" alt="アルバイト時間を標本平均にそろえた学生の取得確率と, しきい値 0.5 を表す破線" />
+<figcaption aria-hidden="true">アルバイト時間を標本平均にそろえた学生の取得確率と, しきい値 0.5 を表す破線</figcaption>
+</figure>
+<p>アルバイト時間を標本平均の週約 11.85 時間にそろえると, 推定取得確率は勉強時間に対して S 字の曲線を描き, どの勉強時間でも 0 から 1 の範囲に収まります.
+曲線は, 勉強時間が週約 7.46 時間のところで, 確率 0.5 の破線と交わります.
+交点の勉強時間は, 線形予測子を 0 と置いた式を勉強時間について解いて求めます.</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>intercept <span class="op">=</span> result.params[<span class="st">&quot;const&quot;</span>]</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>study_coefficient <span class="op">=</span> result.params[<span class="st">&quot;Study_Hours&quot;</span>]</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>work_coefficient <span class="op">=</span> result.params[<span class="st">&quot;Part_time_Work&quot;</span>]</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>boundary_study <span class="op">=</span> <span class="op">-</span>(intercept <span class="op">+</span> work_coefficient <span class="op">*</span> mean_work) <span class="op">/</span> study_coefficient</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;アルバイト時間の標本平均 </span><span class="sc">{</span>mean_work<span class="sc">:.2f}</span><span class="ss"> 時間&quot;</span>)</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;取得確率が 0.5 になる勉強時間 </span><span class="sc">{</span>boundary_study<span class="sc">:.2f}</span><span class="ss"> 時間&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>アルバイト時間の標本平均 11.85 時間
+取得確率が 0.5 になる勉強時間 7.46 時間</code></pre>
+<h2 id="しきい値による分類">しきい値による分類</h2>
+<p>予測確率にしきい値 (例えば 0.5) を設けると, 取得か未取得かを予測できます.
+予測確率がしきい値以上なら取得 (1), 未満なら未取得 (0) と分類します.
+新しい学生に対する分類の正解率は, 係数の推定やしきい値の選択に使っていないデータで測ります.
+データの分け方は<a href="../../../courses/dsp/5/reg-prediction.html">予測</a>を参照してください.</p>
+<p><a href="../../../courses/dsp/6/ml-classification.html#classification-evaluation">分類の評価</a>では, 実測と予測のクラスを混同行列に並べ, どちら向きの誤分類が何件あったかを読みます.
+<a href="../../../courses/dsp/10/img-recognition.html#exercise-dsp11-1">手書き数字の分類器を比べる演習</a>では, ロジスティック回帰を 0 から 9 の多クラス分類に使います.
+そこで使う <code>LogisticRegression</code> は既定で係数に正則化をかけるため, ここでの <code>sm.Logit</code> とは係数を求める基準も異なります.</p>
+<h1 id="reg-logit-exercises">演習</h1>
+<h2 id="exercise-reg-logit-1">Exercise REG-LOGIT-1</h2>
+<p><strong>勉強時間が週 5 時間と 10 時間の学生の比較</strong></p>
+<p>アルバイト時間を標本平均にそろえ, 勉強時間が週 5 時間の学生と週 10 時間の学生の取得確率を, 推定したモデルから求めてください.
+勉強時間が長い学生の取得確率から短い学生の取得確率を引き, 差をパーセントポイントで示してください.
+勉強時間が長い学生の取得オッズは短い学生の何倍ですか.</p>
+<details class="protected" data-pass="yakagika">
+<summary>
+回答
+</summary>
+<p><code>predict()</code> に 2 人分の説明変数を渡します.
+丸める前の確率を使って, 確率の差とオッズ比を計算します.</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>students <span class="op">=</span> pd.DataFrame(</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;const&quot;</span>: <span class="fl">1.0</span>,</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;Study_Hours&quot;</span>: [<span class="dv">5</span>, <span class="dv">10</span>],</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;Part_time_Work&quot;</span>: mean_work,</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>probability_5, probability_10 <span class="op">=</span> result.predict(students)</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>difference <span class="op">=</span> probability_10 <span class="op">-</span> probability_5</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>odds_5 <span class="op">=</span> probability_5 <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> probability_5)</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>odds_10 <span class="op">=</span> probability_10 <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> probability_10)</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;週 5 時間の取得確率 </span><span class="sc">{</span>probability_5<span class="sc">:.3f}</span><span class="ss">&quot;</span>)</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;週 10 時間の取得確率 </span><span class="sc">{</span>probability_10<span class="sc">:.3f}</span><span class="ss">&quot;</span>)</span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;確率の差 </span><span class="sc">{</span><span class="dv">100</span> <span class="op">*</span> difference<span class="sc">:.1f}</span><span class="ss"> パーセントポイント&quot;</span>)</span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;取得オッズの比 </span><span class="sc">{</span>odds_10 <span class="op">/</span> odds_5<span class="sc">:.2f}</span><span class="ss"> 倍&quot;</span>)</span></code></pre></div>
+<pre class="text"><code>週 5 時間の取得確率 0.185
+週 10 時間の取得確率 0.822
+確率の差 63.7 パーセントポイント
+取得オッズの比 20.37 倍</code></pre>
+<p>約 63.7 パーセントポイントは, アルバイト時間を標本平均にそろえた 2 人の取得確率を引き算した値です.
+約 20.37 倍は, 同じ確率をオッズに変換してから割り算した値です.
+勉強時間が週 5 時間違う学生どうしなら, アルバイト時間が同じという条件のもとで
+<span class="math inline">\exp(5\hat\beta_1)</span> と計算しても同じオッズ比が得られます.</p>
+</details>
+  </div>
+  
+<section class="course-advanced">
+  <h2 id="course-advanced">発展 (参考資料で読む)</h2>
+  <ul>
+    
+    <li>
+      <a href="../../../fields/regression/reg-ols/index.html">回帰分析は何を行っているのか</a> (理論)
+    </li>
+    
+    <li>
+      <a href="../../../fields/regression/reg-causal/index.html">因果推論とは何か</a> (理論)
+    </li>
+    
+    <li>
+      <a href="../../../fields/regression/reg-selection/index.html">モデル選択</a> (理論)
+    </li>
+    
+    <li>
+      <a href="../../../fields/regression/reg-selection-gpa/index.html">目的ごとに変数を選ぶ</a> (コード)
+    </li>
+    
+    <li>
+      <a href="../../../fields/regression/reg-selection-more/index.html">その他のモデル選択の手法と選んだ後の推論</a> (理論)
+    </li>
+    
+    <li>
+      <a href="../../../fields/regression/reg-selection-lab/index.html">変数選択の結果を実験で確かめる</a> (コード)
+    </li>
+    
+  </ul>
+</section>
+
+
+  <nav class="chapter-nav-card">
+    <a class="prev" href="../../../courses/dsp/5/reg-prediction.html" rel="prev">
+        <span class="nav-label">← Previous</span>
+        <span class="nav-title">予測とは何か / 未使用のデータで予測の誤差を測る</span>
+    </a>
+    <a class="next" href="../../../courses/dsp/6/ml-overview.html" rel="next">
+        <span class="nav-label">Next →</span>
+        <span class="nav-title">人工知能の歴史と機械学習の枠組み</span>
+    </a>
+</nav>
+
+</article>
+
+
+    <div style="clear: both"></div>
+
+    <div id="footer">
+        <nav class="footer-nav" aria-label="フッターナビゲーション">
+            <a href="../../../">Home</a>
+            <a href="../../../posts.html">Blog</a>
+            <a href="../../../lectures.html">Lecture</a>
+            <a href="../../../research.html">Research</a>
+            <a href="../../../rss.xml">RSS</a>
+            <a href="https://researchmap.jp/k-akagi" target="_blank" rel="noopener">researchmap</a>
+        </nav>
+        <p class="footer-copy">&copy; yakagika &middot; Site generated by
+            <a href="http://jaspervdj.be/hakyll">Hakyll</a>.</p>
+    </div>
+</div>
+
+
+    <button id="back-to-top" class="back-to-top" type="button" aria-label="ページ先頭へ戻る" title="先頭へ戻る">↑</button>
+
+    <!-- GUID -->
+    <div style="display: none">ce0f13b2-4a83-4c1c-b2b9-b6d18f4ee6d2</div>
+
+
+
+
+    <!-- JavaScript TOC generator (only runs on lecture pages) -->
+    <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      var path = window.location.pathname;
+      var navLinks = document.querySelectorAll('.drawer-menu > a');
+      navLinks.forEach(function(link) {
+        var href = link.getAttribute('href');
+        if (href === path || (href === '/' && path === '/index.html')) {
+          link.classList.add('active');
+        }
+      });
+    });
+    </script>
+    <!-- 外部リンクを別タブで開く -->
+    <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      document.querySelectorAll('a[href]').forEach(function(link) {
+        var href = link.getAttribute('href');
+        if (!href) return;
+        if (href.charAt(0) === '#') return;
+        if (/^(mailto:|tel:|javascript:)/i.test(href)) return;
+        try {
+          var url = new URL(href, window.location.href);
+          if (url.host && url.host !== window.location.host) {
+            link.setAttribute('target', '_blank');
+            link.setAttribute('rel', 'noopener noreferrer');
+            link.classList.add('external-link');
+          }
+        } catch (e) { /* invalid URL — leave as-is */ }
+      });
+    });
+    </script>
+    <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      var tocContainer = document.getElementById('lecture-toc');
+      if (!tocContainer) return;
+
+      var mode = tocContainer.getAttribute('data-mode') || 'single';
+
+      // メインコンテンツから h2, h3, h4 を抽出して階層ULを返す
+      function buildHeadingsList(content) {
+        var headings = content.querySelectorAll('h1[id], h2, h3, h4');
+        if (headings.length === 0) return null;
+
+        var rootList = document.createElement('ul');
+        rootList.classList.add('toc-root');
+        var currentULs = [rootList, null, null];
+
+        headings.forEach(function(heading) {
+          if (heading.closest('li')) return;
+
+          var level = Number(heading.tagName.slice(1)) - 1;
+          if (!heading.id) return;
+
+          var parentUL = null;
+          for (var i = level; i >= 0; i--) {
+            if (currentULs[i]) { parentUL = currentULs[i]; break; }
+          }
+          if (!parentUL) parentUL = rootList;
+
+          var li = document.createElement('li');
+          li.classList.add('toc-item', 'toc-level-' + (level + 1));
+
+          var row = document.createElement('div');
+          row.classList.add('toc-row');
+
+          var toggle = document.createElement('span');
+          toggle.classList.add('toc-toggle');
+          toggle.textContent = '▾';
+
+          var anchor = document.createElement('a');
+          // Pandoc は `::: note` + 見出し の組み合わせを <section id="..." class="note">
+          // 内の <hN> として出力するため, 見出し自身に id が無い場合は
+          // 親 section の id を辿る.
+          var anchorId = heading.id;
+          if (!anchorId) {
+            var parentSection = heading.closest('section[id]');
+            if (parentSection) anchorId = parentSection.id;
+          }
+          anchor.href = '#' + anchorId;
+          anchor.textContent = heading.textContent;
+
+          row.appendChild(toggle);
+          row.appendChild(anchor);
+          li.appendChild(row);
+          parentUL.appendChild(li);
+
+          var childUL = document.createElement('ul');
+          childUL.classList.add('toc-sublist');
+          li.appendChild(childUL);
+          currentULs[level + 1] = childUL;
+
+          for (var j = level + 2; j < currentULs.length; j++) {
+            currentULs[j] = null;
+          }
+
+          toggle.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            li.classList.toggle('collapsed');
+          });
+        });
+
+        rootList.querySelectorAll('li.toc-item').forEach(function(li) {
+          var sub = li.querySelector(':scope > ul.toc-sublist');
+          if (!sub || sub.children.length === 0) {
+            li.classList.add('no-children');
+            if (sub) sub.remove();
+          }
+        });
+
+        return rootList;
+      }
+
+      // シリーズ項目にトグルクリックのイベントを設定
+      function attachSeriesToggleEvents() {
+        tocContainer.querySelectorAll('.toc-series-item > .toc-row > .toc-toggle').forEach(function(toggle) {
+          toggle.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            toggle.closest('.toc-series-item').classList.toggle('collapsed');
+          });
+        });
+      }
+
+      var content = document.querySelector('article') || document.getElementById('content') || document.body;
+
+      if (mode === 'series') {
+        // シリーズモード: 全章リストは既にサーバーで描画済み
+        // 現在の章のみ見出しを展開
+        var currentLi = tocContainer.querySelector('.toc-series-item.current');
+        var allSeriesItems = tocContainer.querySelectorAll('.toc-series-item');
+
+        if (currentLi) {
+          var sublistContainer = currentLi.querySelector(':scope > ul.toc-sublist');
+          var headingsList = buildHeadingsList(content);
+          if (headingsList && sublistContainer) {
+            // buildHeadingsList の中身を sublistContainer に移す
+            while (headingsList.firstChild) {
+              sublistContainer.appendChild(headingsList.firstChild);
+            }
+          }
+        }
+
+        // 現在の章以外は折りたたむ
+        allSeriesItems.forEach(function(li) {
+          if (li !== currentLi && !li.contains(currentLi)) {
+            li.classList.add('collapsed');
+          }
+        });
+
+        // 子要素のない章 (現在の章で見出しがない場合、および他の章) のトグルは非表示
+        allSeriesItems.forEach(function(li) {
+          var sub = li.querySelector(':scope > ul.toc-sublist');
+          if (!sub || sub.children.length === 0) {
+            li.classList.add('no-children');
+          }
+        });
+
+        attachSeriesToggleEvents();
+      } else {
+        // 単一ページモード (post)
+        var headingsList = buildHeadingsList(content);
+        if (headingsList) {
+          tocContainer.appendChild(headingsList);
+        }
+      }
+
+      // ----------------------------------------
+      // スクロールスパイ: 表示中の見出しを TOC でハイライト
+      // ----------------------------------------
+      var headings = content.querySelectorAll('h2, h3, h4');
+      if (headings.length === 0 || typeof IntersectionObserver === 'undefined') return;
+
+      var idToTocItem = new Map();
+      headings.forEach(function(h) {
+        if (!h.id) return;
+        var link = tocContainer.querySelector('a[href="#' + CSS.escape(h.id) + '"]');
+        if (link) {
+          var li = link.closest('.toc-item') || link.closest('li');
+          if (li) idToTocItem.set(h.id, li);
+        }
+      });
+
+      var visible = new Set();
+      var lastActive = null;
+      var prefersReducedMotion = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var observer = new IntersectionObserver(function(entries) {
+        entries.forEach(function(e) {
+          if (e.isIntersecting) visible.add(e.target.id);
+          else visible.delete(e.target.id);
+        });
+
+        // ドキュメント順で最初に可視な見出しをアクティブに
+        var firstVisible = null;
+        for (var i = 0; i < headings.length; i++) {
+          if (visible.has(headings[i].id)) {
+            firstVisible = headings[i].id;
+            break;
+          }
+        }
+        if (!firstVisible) return;
+
+        var tocItem = idToTocItem.get(firstVisible);
+        if (!tocItem || tocItem === lastActive) return;
+
+        if (lastActive) lastActive.classList.remove('toc-active');
+        tocItem.classList.add('toc-active');
+        lastActive = tocItem;
+
+        // TOC を必要なときだけスクロール
+        tocItem.scrollIntoView({
+          block: 'nearest',
+          behavior: prefersReducedMotion ? 'auto' : 'smooth'
+        });
+      }, {
+        // ヘッダー (60px) を除いた上部 〜 画面下から60% を判定領域とする
+        rootMargin: '-80px 0px -60% 0px',
+        threshold: 0
+      });
+
+      headings.forEach(function(h) { if (h.id) observer.observe(h); });
+    });
+    </script>
+     <script>
+  document.addEventListener("DOMContentLoaded", function() {
+    // すべての <pre><code> 要素を走査
+    const codeBlocks = document.querySelectorAll('pre code');
+    codeBlocks.forEach(function(codeBlock) {
+      // 親<pre>要素を取得 (配置は CSS の .copy-btn / pre 側で行う)
+      const pre = codeBlock.parentNode;
+
+      // コピーボタンを作成
+      const copyButton = document.createElement('button');
+      copyButton.type = 'button';
+      copyButton.className = 'copy-btn';
+      copyButton.textContent = 'Copy';
+
+      // クリックされたらクリップボードにコピー
+      copyButton.addEventListener('click', function() {
+        const codeText = codeBlock.innerText;
+        navigator.clipboard.writeText(codeText).then(function() {
+          copyButton.textContent = 'Copied!';
+          setTimeout(function() {
+            copyButton.textContent = 'Copy';
+          }, 2000);
+        }, function(err) {
+          console.error('Failed to copy: ', err);
+        });
+      });
+
+      // ボタンを <pre> の子要素として挿入
+      pre.appendChild(copyButton);
+    });
+  });
+  </script>
+  <script>
+    function toggleMenu() {
+      var nav = document.getElementById('navigation');
+      var overlay = document.getElementById('menu-overlay');
+      var hamburger = document.querySelector('.hamburger');
+      nav.classList.toggle('open');
+      overlay.classList.toggle('open');
+      var isOpen = nav.classList.contains('open');
+      hamburger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    }
+  </script>
+  <script>
+    // パスワード保護付き details (回答例用)
+    document.addEventListener("DOMContentLoaded", function () {
+      document.querySelectorAll('details.protected').forEach(function (det) {
+        var pass = det.getAttribute('data-pass') || '';
+        var summary = det.querySelector('summary');
+        if (!summary) return;
+
+        var gate = document.createElement('div');
+        gate.className = 'pass-gate';
+        gate.innerHTML =
+          '<label>合言葉: <input type="password" autocomplete="off" spellcheck="false"></label>' +
+          '<button type="button">解除</button>' +
+          '<span class="pass-error" hidden>合言葉が違います</span>';
+        summary.insertAdjacentElement('afterend', gate);
+
+        var input = gate.querySelector('input');
+        var button = gate.querySelector('button');
+        var errorMsg = gate.querySelector('.pass-error');
+
+        function tryUnlock() {
+          if (input.value === pass) {
+            det.classList.add('unlocked');
+            errorMsg.hidden = true;
+          } else {
+            errorMsg.hidden = false;
+            input.select();
+          }
+        }
+
+        button.addEventListener('click', tryUnlock);
+        input.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') { e.preventDefault(); tryUnlock(); }
+        });
+
+        det.addEventListener('toggle', function () {
+          if (det.open && !det.classList.contains('unlocked')) {
+            input.focus();
+          }
+        });
+      });
+    });
+  </script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      var mathElements = document.querySelectorAll('.math');
+      for (var i = 0; i < mathElements.length; i++) {
+        var texText = mathElements[i].firstChild
+        if (mathElements[i].tagName == "SPAN") {
+            try {
+              katex.render( texText.data
+                          , mathElements[i]
+                          , { displayMode: mathElements[i].classList.contains("display")
+                            , throwOnError: true
+                           }
+                          );
+            } catch (e) {
+              // 1 つの数式のエラーで残り全ての数式が生 TeX のまま残らないようにする
+              console.error('KaTeX render error:', e.message, texText.data);
+            }
+          }
+      }
+    });
+  </script>
+
+  <!-- 見出しアンカーリンク + Back to top -->
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      // 記事見出しに hover で現れる # パーマリンクを付与
+      document.querySelectorAll('article h2[id], article h3[id]').forEach(function (h) {
+        var a = document.createElement('a');
+        a.className = 'heading-anchor';
+        a.href = '#' + h.id;
+        a.setAttribute('aria-label', 'このセクションへのリンク');
+        a.textContent = '#';
+        h.appendChild(a);
+      });
+
+      // Back to top: スクロール量に応じて表示
+      var btt = document.getElementById('back-to-top');
+      if (btt) {
+        var onScroll = function () {
+          if (window.pageYOffset > 600) btt.classList.add('visible');
+          else btt.classList.remove('visible');
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+        btt.addEventListener('click', function () {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+
+      // 透過図の判定: 実際に透明ピクセルが多い図にだけ .figure-alpha を付ける
+      // (ダークモードで CSS が明色カードを敷く。不透明なスクショ等は対象外)
+      var checkAlpha = function (img) {
+        var w = img.naturalWidth, h = img.naturalHeight;
+        if (!w || !h) return;
+        try {
+          var s = Math.min(1, 100 / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * s)), ch = Math.max(1, Math.round(h * s));
+          var c = document.createElement('canvas');
+          c.width = cw; c.height = ch;
+          var ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, cw, ch);
+          var d = ctx.getImageData(0, 0, cw, ch).data;
+          var total = cw * ch, trans = 0;
+          for (var i = 3; i < d.length; i += 4) { if (d[i] < 250) trans++; }
+          if (trans / total > 0.10) img.classList.add('figure-alpha');
+        } catch (e) { /* CORS 等: スキップ */ }
+      };
+      document.querySelectorAll('#content img').forEach(function (img) {
+        if (img.complete && img.naturalWidth) checkAlpha(img);
+        else img.addEventListener('load', function () { checkAlpha(img); });
+      });
+    });
+  </script>
+
+  </body>
+</html>
