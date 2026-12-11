@@ -5,7 +5,7 @@ created: 2026-12-11
 updated: 2026-12-11
 priority: medium
 next_actor: user
-next_action: "構成案 (_scratch/ai-own-problem-education-post/outline.md) を本人が見て, 直す点を返す. 並行して agent が引用する数字と文献の元資料を確かめる"
+next_action: "本人が feed (カテゴリー「講義」) で構成案を読み, 直す点を返す (メモは list_new_memos で拾う). 並行して agent が引用する数字と文献の元資料を確かめる"
 ---
 
 # ブログ記事: 学生が AI に追いつけない前提で, 何を教育とするか
@@ -107,3 +107,4 @@ next_action: "構成案 (_scratch/ai-own-problem-education-post/outline.md) を�
 
 - 2026-12-11: 本人との議論から作成
 - 2026-12-11: 本人の指示で grill-me を始め, in-progress へ移した. 10x 学習法の記事とは別にする
+- 2026-12-11: 本人の依頼 (「現状の構成案をfeedに送って下さい.」) で, 構成案を agent-feed へ送った. カテゴリーは「講義」(同日 本人 AUQ. ブログ記事の前例が無かったので問うた), source `blog`, external_id `posts/ai-own-problem-education/outline`. 構成案を直したら同じ key で送り直す (上書きになる).
