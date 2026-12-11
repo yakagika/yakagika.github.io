@@ -5,7 +5,7 @@ created: 2026-11-27
 updated: 2026-12-11
 priority: medium
 next_actor: user
-next_action: "本人の feed (カテゴリー「講義」) での通読とメモを待つ (list_new_memos で拾い, 直して公開). 並行して papers の頁の照合の receipt (papers/receipts/haskell-blog-2026-12-10T20-02-36-599253-*) を待ち, 届いたら歴史の段落を書く"
+next_action: "papers の頁の照合の receipt が届いた (2026-12-11, 12 題材すべて照合済み. papers/receipts/haskell-blog-2026-12-10T20-02-36-599253-*). 歴史の段落 11 件を書く. 並行して本人の feed (カテゴリー「講義」) での通読とメモを待つ (list_new_memos で拾い, 直して公開)"
 ---
 
 # 参考資料に確率と確率分布, 推測統計の 2 分野を加える
