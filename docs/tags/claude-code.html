@@ -47,7 +47,7 @@
     <title>Posts tagged claude-code | yakagika</title>
 
     <!-- Stylesheets. -->
-    <link rel="stylesheet" type="text/css" href="../style.css?v=1796978261">
+    <link rel="stylesheet" type="text/css" href="../style.css?v=1797308313">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- M PLUS 1 Code: 和文も等幅. 本文もコードも同一書体で組む.
@@ -454,11 +454,22 @@
         tocItem.classList.add('toc-active');
         lastActive = tocItem;
 
-        // TOC を必要なときだけスクロール
-        tocItem.scrollIntoView({
-          block: 'nearest',
-          behavior: prefersReducedMotion ? 'auto' : 'smooth'
-        });
+        // TOC を必要なときだけスクロール.
+        // scrollIntoView() は window を含む祖先もすべて (横方向にも) スクロールし,
+        // 本文が左右にずれる (issue #1). 目次のコンテナーの縦スクロールだけを動かす.
+        var row = tocItem.querySelector(':scope > .toc-row') ||
+                  tocItem.querySelector('a') || tocItem;
+        var cRect = tocContainer.getBoundingClientRect();
+        var rRect = row.getBoundingClientRect();
+        var delta = 0;
+        if (rRect.top < cRect.top) delta = rRect.top - cRect.top;
+        else if (rRect.bottom > cRect.bottom) delta = rRect.bottom - cRect.bottom;
+        if (delta !== 0) {
+          tocContainer.scrollBy({
+            top: delta,
+            behavior: prefersReducedMotion ? 'auto' : 'smooth'
+          });
+        }
       }, {
         // ヘッダー (60px) を除いた上部 〜 画面下から60% を判定領域とする
         rootMargin: '-80px 0px -60% 0px',
