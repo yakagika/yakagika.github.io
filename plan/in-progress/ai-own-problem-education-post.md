@@ -4,8 +4,8 @@ status: in-progress
 created: 2026-12-11
 updated: 2026-12-17
 priority: medium
-next_actor: user
-next_action: "公開は自律した AI の観察の後. 本人が観察に使う空いている PC を決め, codex の login を済ませる. agent は起動の仕組みと期間・間隔・費用の上限の案を出す"
+next_actor: agent
+next_action: "12-17 の本人のメモ (自分がしたいから以上の意味はあるか, AI の自律性) を本人と議論し, 節「残っている問い」の HTML コメントのメモと合わせて本文にする. 次に 12-16 の題材の候補 (素材 10) をこの記事に入れるか 1 件ずつ決める"
 ---
 
 # ブログ記事: 学生が AI に追いつけない前提で, 何を教育とするか
@@ -194,3 +194,4 @@ agent の問い: (1) 結果で成否を判定できないところでは理解�
 - 2026-12-17: 本人のメモ「AI に思うことをさせる意味と AI の自律性」(Todoist Inbox から. 朝の報告で本人が「blog の書きかけの記事の参考に」と裁定) が assistant から handoff で届いた. 原文のまま `_scratch/ai-own-problem-education-post/memo-2026-12-17-ai-autonomy.md` に保存した (この repo は公開なので, 公開前の本人の考えは gitignore された `_scratch/` に置く). 本文への反映は本人と相談してから.
 - 2026-12-17: 同じ参考メモに, X の投稿 (bioshok, 2026-12-16. Claude が指示されていない現象に気づいて新規の酵素システムを見つけたという要旨. 引用元は Anthropic の podcast「What could AI help us discover」) を handoff で追記した. 引くときは podcast で確かめる.
 - 2026-12-17: assistant から handoff で, 本人の思索のメモ 4 件と Anthropic Economic Index が blog の題材の候補として届いた (2026-12-16 の Inbox 仕分けで本人が裁定). 原文を `_scratch/blog-topic-candidates/memo-2026-12-16.md` に保存し, 節「素材」の項目 10 に要旨を記録した. どの記事に入れるかは本人と決める (理由 a).
+- 2026-12-17: 本人の裁定 (AUQ). 自律した AI の観察は別のプロジェクトとして記事から切り分ける (原文「観察の仕組みは,別プロジェクトとして記事から切り分けようと思います.」). 記事の公開は観察の結果を待たない (12-15 の「公開は観察の後」を取り消す). 12-17 のメモの論点は, 本人と議論してから内容を入れる (原文「この論点に関して議論して,内容を入れましょう.」). 観察のプロジェクトの置き場 (別の計画か別の repo か) は本人に問う.
