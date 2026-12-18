@@ -284,7 +284,7 @@ XBRL の論文を公開するときの状態 (REPORT.md 6 節の要約): 本人�
 ## 関連ファイル
 
 - `posts/2026-12-02-ai-teaching.md` (「AI を前提とした講義とは?」. 前の記事)
-- `plan/in-progress/ai-teaching-post.md` (対話の記事の経緯)
+- `plan/landed/2026-12-18-ai-teaching-post.md` (対話の記事の経緯)
 - `plan/proposed/ai-10x-learning-post.md` (10x 学習法の記事)
 
 ## 変更履歴
