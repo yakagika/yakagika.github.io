@@ -4,8 +4,6 @@ status: landed
 created: 2026-12-02
 updated: 2026-12-18
 priority: medium
-next_actor: none
-next_action: "なし (2026-12-18 landed. meat proxy の追記を公開済み)"
 ---
 
 # ブログ記事: 学生が AI で出してくる成果物の水準と, 教員の指導の変化
