@@ -2,10 +2,10 @@
 plan_id: common-agent-literacy-material
 status: in-progress
 created: 2026-09-04
-updated: 2026-10-19
+updated: 2026-12-22
 priority: high
 next_actor: agent
-next_action: "(1) Windows と macOS の実機で, 空のリポジトリから Exercise AGENT-1 を通して本文を直す (VSCode を開く依頼, 右 pane の差分, /model, 無料枠の持ち). (2) 同じ実機で, 公式インストーラによる codex の導入と /diff の不具合を最新版で確かめる. (3) 同じ実機で, SSI テンプレートの uv run tools/check_refs.py と, agent.md の hook の例 (PostToolUse, apply_patch) が動くかを確かめる (2026-12-11 latex-lecture-2026-12-11-feedback から移した)"
+next_action: "Windows と macOS の実機で確認する 3 項目 (節「実機で確認する項目」) を実施し, 本文を直す"
 ---
 
 # 共通資料 - git とエージェント利用のリテラシー
@@ -294,6 +294,14 @@ VM 内のローカル repo (GitHub 不使用, 検証後に削除) で確認し�
 | `$skill-installer` で grill-me と grilling | ネットワークとワークスペース外への書き込みで確認が出る. 承認後 `~/.codex/skills/` に導入, 一覧に Grill Me / Grilling が出た | 確認が出る旨を追記 |
 | `$grill-me` | Q1, Q2 と番号付きで問いとおすすめが返った | 図を追加 |
 | `/diff` | **失敗**: `custom outputBytesCap is not supported with windows sandbox (code -32600)`. herdr の内外, 実行ファイル直接でも同じ. config から `[windows] sandbox = "elevated"` を外すと表示できた (config は元に戻した). 1 回目の検証 (入れ直し前) では動いていた. `winget upgrade` は新版なし (0.157.0 は winget 未反映) | note を追加し, 失敗時は右 pane の `git status` / `git diff` で読むと案内 |
+
+## 実機で確認する項目
+
+2026-12-22 に next_action から移した (next_action を 200 字以内に収めるため. 内容は変えていない).
+
+1. Windows と macOS の実機で, 空のリポジトリから Exercise AGENT-1 を通して本文を直す (VSCode を開く依頼, 右 pane の差分, /model, 無料枠の持ち).
+2. 同じ実機で, 公式インストーラによる codex の導入と /diff の不具合を最新版で確かめる.
+3. 同じ実機で, SSI テンプレートの uv run tools/check_refs.py と, agent.md の hook の例 (PostToolUse, apply_patch) が動くかを確かめる (2026-12-11 latex-lecture-2026-12-11-feedback から移した)
 
 ## 未確定 (台帳)
 
