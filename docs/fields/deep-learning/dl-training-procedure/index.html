@@ -47,7 +47,7 @@
     <title>Transformer の学習の手順 | yakagika</title>
 
     <!-- Stylesheets. -->
-    <link rel="stylesheet" type="text/css" href="../../../style.css?v=1797584605">
+    <link rel="stylesheet" type="text/css" href="../../../style.css?v=1797927394">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- M PLUS 1 Code: 和文も等幅. 本文もコードも同一書体で組む.
@@ -795,31 +795,32 @@ g \leftarrow g \cdot \min \left( 1, \frac{c}{\|g\|} \right)
 <p>追加学習では, 品目名を分類しやすいように BERT の重みも変わります. その結果, 事前学習で身に付けたマスク予測の能力がどう変わるかを確かめます. 事前学習済みの BERT にマスク予測の出力層を付けたモデル (<code>BertForMaskedLM</code>) を読み込み, <code>[MASK]</code> に入るトークンの候補を表示します. 次に, その BERT の部分を, <a href="../../../fields/deep-learning/dl-training-case/item-classification.html#学習の手順を実行する">品目名の分類事例</a>で追加学習した重みに入れ替えて, 同じ文で比べます. 出力層は事前学習のときのままです.</p>
 <div class="sourceCode" id="cb8"><pre class="sourceCode py"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> BertForMaskedLM</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>mlm <span class="op">=</span> BertForMaskedLM.from_pretrained(MODEL_NAME).to(device)</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>mlm.<span class="bu">eval</span>()</span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="co"># revision で, 新しい PyTorch でも読める形式 (safetensors) の重みを指定する</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>mlm <span class="op">=</span> BertForMaskedLM.from_pretrained(MODEL_NAME, revision<span class="op">=</span><span class="st">'refs/pr/4'</span>).to(device)</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>mlm.<span class="bu">eval</span>()</span>
 <span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fill_mask(sentence, top<span class="op">=</span><span class="dv">5</span>):</span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;[MASK] の位置に入るトークンの候補を, 確率の高い順に返す.&quot;&quot;&quot;</span></span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    encoding <span class="op">=</span> tokenizer(sentence, return_tensors<span class="op">=</span><span class="st">'pt'</span>).to(device)</span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    position <span class="op">=</span> (encoding[<span class="st">'input_ids'</span>][<span class="dv">0</span>] <span class="op">==</span> tokenizer.mask_token_id).nonzero()[<span class="dv">0</span>, <span class="dv">0</span>]</span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> torch.no_grad():</span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>        probability <span class="op">=</span> torch.softmax(mlm(<span class="op">**</span>encoding).logits[<span class="dv">0</span>, position], dim<span class="op">=-</span><span class="dv">1</span>)</span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>    best <span class="op">=</span> probability.topk(top)</span>
-<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [</span>
-<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>        (tokenizer.convert_ids_to_tokens(<span class="bu">int</span>(i)), <span class="bu">round</span>(<span class="bu">float</span>(p), <span class="dv">2</span>))</span>
-<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> p, i <span class="kw">in</span> <span class="bu">zip</span>(best.values, best.indices)</span>
-<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>    ]</span>
-<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fill_mask(sentence, top<span class="op">=</span><span class="dv">5</span>):</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;[MASK] の位置に入るトークンの候補を, 確率の高い順に返す.&quot;&quot;&quot;</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    encoding <span class="op">=</span> tokenizer(sentence, return_tensors<span class="op">=</span><span class="st">'pt'</span>).to(device)</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    position <span class="op">=</span> (encoding[<span class="st">'input_ids'</span>][<span class="dv">0</span>] <span class="op">==</span> tokenizer.mask_token_id).nonzero()[<span class="dv">0</span>, <span class="dv">0</span>]</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> torch.no_grad():</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>        probability <span class="op">=</span> torch.softmax(mlm(<span class="op">**</span>encoding).logits[<span class="dv">0</span>, position], dim<span class="op">=-</span><span class="dv">1</span>)</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>    best <span class="op">=</span> probability.topk(top)</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>        (tokenizer.convert_ids_to_tokens(<span class="bu">int</span>(i)), <span class="bu">round</span>(<span class="bu">float</span>(p), <span class="dv">2</span>))</span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> p, i <span class="kw">in</span> <span class="bu">zip</span>(best.values, best.indices)</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>    ]</span>
 <span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>sentences <span class="op">=</span> [<span class="st">'東京は日本の[MASK]です。'</span>, <span class="st">'私は毎朝[MASK]を飲みます。'</span>]</span>
-<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> sentence <span class="kw">in</span> sentences:</span>
-<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(sentence, fill_mask(sentence))</span>
-<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a><span class="co"># BERT の部分を, 品目名の事例で追加学習した重みに入れ替える</span></span>
-<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>mlm.bert.load_state_dict(model.bert.state_dict(), strict<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> sentence <span class="kw">in</span> sentences:</span>
-<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(sentence, fill_mask(sentence))</span></code></pre></div>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>sentences <span class="op">=</span> [<span class="st">'東京は日本の[MASK]です。'</span>, <span class="st">'私は毎朝[MASK]を飲みます。'</span>]</span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> sentence <span class="kw">in</span> sentences:</span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(sentence, fill_mask(sentence))</span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a><span class="co"># BERT の部分を, 品目名の事例で追加学習した重みに入れ替える</span></span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a>mlm.bert.load_state_dict(model.bert.state_dict(), strict<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> sentence <span class="kw">in</span> sentences:</span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(sentence, fill_mask(sentence))</span></code></pre></div>
 <p><code>strict=False</code> は, 品目名のモデルにだけある重み (<code>[CLS]</code> の出力を変換する層) を無視して読み込む指定です. 結果は次のとおりです. 括弧の中は確率です.</p>
 <table>
 <colgroup>
