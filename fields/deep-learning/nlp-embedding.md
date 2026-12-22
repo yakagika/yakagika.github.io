@@ -79,7 +79,8 @@ df_wiki['Text'] = df_wiki['Text'].astype(str)
 
 # トークナイザとモデルのロード
 tokenizer = BertJapaneseTokenizer.from_pretrained(MODEL_NAME)
-model = BertModel.from_pretrained(MODEL_NAME)
+# revision で, 新しい PyTorch でも読める形式 (safetensors) の重みを指定する
+model = BertModel.from_pretrained(MODEL_NAME, revision='refs/pr/4')
 model = model.to(device)
 
 # 各データの形式を整える

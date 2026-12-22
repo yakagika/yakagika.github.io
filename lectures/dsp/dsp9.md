@@ -858,7 +858,8 @@ class BertForMultiLabel(torch.nn.Module):
     def __init__(self, model_name, num_labels):
         super().__init__()
         # 学習済みの BERT を読み込む
-        self.bert = BertModel.from_pretrained(model_name)
+        # revision で, 新しい PyTorch でも読める形式 (safetensors) の重みを指定する
+        self.bert = BertModel.from_pretrained(model_name, revision='refs/pr/4')
         # BERT の出力を各ラベルのスコアに変える線形変換
         self.linear = torch.nn.Linear(self.bert.config.hidden_size, num_labels)
 
@@ -1162,7 +1163,8 @@ df_wiki['Text'] = df_wiki['Text'].astype(str)
 
 # トークナイザとモデルのロード
 tokenizer = BertJapaneseTokenizer.from_pretrained(MODEL_NAME)
-model = BertModel.from_pretrained(MODEL_NAME)
+# revision で, 新しい PyTorch でも読める形式 (safetensors) の重みを指定する
+model = BertModel.from_pretrained(MODEL_NAME, revision='refs/pr/4')
 model = model.to(device)
 
 # 各データの形式を整える

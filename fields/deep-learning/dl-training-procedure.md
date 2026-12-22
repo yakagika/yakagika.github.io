@@ -267,7 +267,8 @@ optimizer.step()
 ~~~ py
 from transformers import BertForMaskedLM
 
-mlm = BertForMaskedLM.from_pretrained(MODEL_NAME).to(device)
+# revision で, 新しい PyTorch でも読める形式 (safetensors) の重みを指定する
+mlm = BertForMaskedLM.from_pretrained(MODEL_NAME, revision='refs/pr/4').to(device)
 mlm.eval()
 
 

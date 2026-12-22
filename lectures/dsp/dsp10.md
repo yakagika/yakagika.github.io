@@ -203,7 +203,8 @@ class BertForClassification(torch.nn.Module):
     def __init__(self, model_name, num_classes):
         super().__init__()
         # 学習済みの BERT を読み込む
-        self.bert = BertModel.from_pretrained(model_name)
+        # revision で, 新しい PyTorch でも読める形式 (safetensors) の重みを指定する
+        self.bert = BertModel.from_pretrained(model_name, revision='refs/pr/4')
         # BERT の出力を各クラスのスコアに変える線形変換
         self.linear = torch.nn.Linear(self.bert.config.hidden_size, num_classes)
 
@@ -515,7 +516,8 @@ for item, p in zip(items, probability):
 
 ~~~ py
 # 追加学習していない BERT
-bert = BertModel.from_pretrained(MODEL_NAME).to(device)
+# revision で, 新しい PyTorch でも読める形式 (safetensors) の重みを指定する
+bert = BertModel.from_pretrained(MODEL_NAME, revision='refs/pr/4').to(device)
 bert.eval()
 
 
@@ -828,7 +830,8 @@ optimizer.step()
 ~~~ py
 from transformers import BertForMaskedLM
 
-mlm = BertForMaskedLM.from_pretrained(MODEL_NAME).to(device)
+# revision で, 新しい PyTorch でも読める形式 (safetensors) の重みを指定する
+mlm = BertForMaskedLM.from_pretrained(MODEL_NAME, revision='refs/pr/4').to(device)
 mlm.eval()
 
 
