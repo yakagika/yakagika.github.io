@@ -743,7 +743,8 @@ def check_invalid(
         root = Path(directory)
         shutil.copytree(REPO / "fixtures", root / "fixtures")
         shutil.copytree(REPO / "bib", root / "bib")
-        (root / "templates").symlink_to(REPO / "templates", target_is_directory=True)
+        for name in ("css", "templates"):
+            (root / name).symlink_to(REPO / name, target_is_directory=True)
         path = root / "fixtures" / source
         text = path.read_text(encoding="utf-8")
         check(text.count(original) == 1, f"Mutation must match once in {source}: {original!r}")
@@ -860,6 +861,7 @@ def check_invalid_inputs(executable: Path) -> None:
         with tempfile.TemporaryDirectory(prefix="block-site-material-name-") as directory:
             root = Path(directory)
             shutil.copytree(REPO / "fixtures", root / "fixtures")
+            (root / "css").symlink_to(REPO / "css", target_is_directory=True)
             bad_material = root / "fixtures" / PRACTICE / f"{key}.md"
             bad_material.write_text("---\ntitle: 確認\n---\n", encoding="utf-8")
             expect_failed_build(executable, root, diagnostic)
@@ -889,6 +891,7 @@ def check_invalid_inputs(executable: Path) -> None:
                   "required block sample-extension requires earlier required block sample-prediction")
     with tempfile.TemporaryDirectory(prefix="block-site-legacy-collision-") as directory:
         root = Path(directory)
+        (root / "css").symlink_to(REPO / "css", target_is_directory=True)
         lectures = ("lectures/one/sample-duplicate.md", "lectures/two/sample-duplicate.md")
         for source in lectures:
             path = root / source
@@ -920,7 +923,7 @@ def check_closed_lesson_duplicate_ids(executable: Path) -> None:
             fixtures = root / "fixtures"
             shutil.copytree(REPO / "fixtures/fields", fixtures / "fields")
             shutil.copytree(REPO / "fixtures" / DRAFT, fixtures / DRAFT)
-            for name in ("bib", "templates"):
+            for name in ("bib", "css", "templates"):
                 (root / name).symlink_to(REPO / name, target_is_directory=True)
             draft = (REPO / "fixtures" / f"{DRAFT}.yaml").read_text(encoding="utf-8")
             draft = draft.replace("      - block: sample-prediction",

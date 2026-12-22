@@ -11,8 +11,11 @@ import           System.Environment (lookupEnv)
 import           Control.Monad   ((>=>))
 import           Prelude
 import           Data.Functor.Identity (runIdentity)
+import           GHC.Fingerprint (fingerprintFingerprints, fingerprintString, getFileHash)
+import           System.Directory (listDirectory)
 import           System.Exit     (ExitCode)
-import           System.FilePath (replaceExtension, takeBaseName, takeDirectory, takeFileName)
+import           System.FilePath (replaceExtension, takeBaseName, takeDirectory, takeExtension,
+                                  takeFileName, (</>))
 import qualified Data.Text as T
 import qualified System.Process  as Process
 import qualified Text.Pandoc     as Pandoc
@@ -21,12 +24,11 @@ import           Text.Pandoc.Walk (walk)
 import qualified Data.Set as S
 import Control.Monad (foldM, mplus)
 import Data.Char (isDigit, toLower)
-import Data.List (elemIndex, find, isPrefixOf, sortBy, sortOn)
+import Data.List (elemIndex, find, isPrefixOf, sort, sortBy, sortOn)
 import Data.Maybe (fromMaybe, isJust)
 import Data.Ord (Down(..))
 import Text.Read (readMaybe)
 import           Data.Time.Clock (UTCTime)
-import           Data.Time.Clock.POSIX (getPOSIXTime)
 import           Hakyll
 
 import qualified Data.Map as M
@@ -210,13 +212,22 @@ isCJK c = let n = fromEnum c
              || (n >= 0xFF00 && n <= 0xFFEF) -- 全角英数と記号
 
 --------------------------------------------------------------------------------
+-- | @style.css@ の版番号. 結合する CSS (@css/*.css@ とコードの配色) の内容の hash の
+-- 先頭 10 桁なので, CSS を変えたときだけ変わる.
+readCssVersion :: IO String
+readCssVersion = do
+  files  <- sort . filter ((== ".css") . takeExtension) <$> listDirectory "css"
+  hashes <- traverse (getFileHash . ("css" </>)) files
+  let codeStyleHash = fingerprintString (styleToCss pandocCodeStyle)
+  pure . take 10 . show $ fingerprintFingerprints (codeStyleHash : hashes)
+
+--------------------------------------------------------------------------------
 -- | Entry point
 main :: IO ()
 main = do
-  now <- getPOSIXTime
+  cssVersion <- readCssVersion
   dates <- readCommitDates
-  let cssVersion = show (round now :: Integer)
-      siteRoot = siteRootUrl
+  let siteRoot = siteRootUrl
       versionCtx = constField "cssVersion" cssVersion <> metaDescriptionField <> autoDescriptionField <> metaTitleField <> pageUrlField siteRoot <> jsonLdField dates
   fixtures <- (== Just "1") <$> lookupEnv "BLOG_FIXTURES"
   let siteConfig = config fixtures
