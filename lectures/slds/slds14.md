@@ -2028,7 +2028,7 @@ def main():
     dataloaders = {x: DataLoader(image_datasets[x]
                                 ,batch_size=batch_size
                                 ,shuffle=True
-                                ,num_workers=4) #使用するCore数
+                                ,num_workers=0) #画像の読み込みに使う補助のプロセスの数
                    for x in ['train', 'val']}
 
     # 毎回学習するの大変なので,学習済みの場合は結果を読み込む
