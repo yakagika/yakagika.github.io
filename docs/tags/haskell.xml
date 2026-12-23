@@ -7,12 +7,146 @@
         <description><![CDATA[Personal blog of yakagika]]></description>
         <atom:link href="/tags/haskell.xml" rel="self"
                    type="application/rss+xml" />
-        <lastBuildDate>Tue, 24 Nov 2026 00:00:00 UT</lastBuildDate>
+        <lastBuildDate>Wed, 23 Dec 2026 00:00:00 UT</lastBuildDate>
         
         <item>
+    <title>exchangealgebra 0.8.0.0 と exchangealgebra-simulation 0.1.0.0 を公開しました</title>
+    <link>/posts/2026-12-23-exchangealgebra-0-8-0-0.html</link>
+    <description><![CDATA[<p>2026-12-22 に <a href="https://hackage.haskell.org/package/exchangealgebra-0.8.0.0">exchangealgebra 0.8.0.0</a> と <a href="https://hackage.haskell.org/package/exchangealgebra-simulation-0.1.0.0">exchangealgebra-simulation 0.1.0.0</a> を Hackage に公開しました. 仕訳や振替を交換代数で扱う本体からシミュレーション機能を分け, モデルの記述と実行を担う package を新設しました. <a href="https://github.com/yakagika/ExchangeAlgebra/releases/tag/v0.8.0.0">GitHub Release</a>も公開しています.</p>
+<h1 id="仕訳帳を使ったシミュレーション">仕訳帳を使ったシミュレーション</h1>
+<p><code>exchangealgebra-simulation</code> では, エージェントが各期に行う取引や生産を, 仕訳帳に記録するモデルを書けます. モデルは 1 期の処理を複数の段階に分け, 各段階を <strong>イベント</strong> (モデルが定義する型の値) で識別します. 実行時には期ごとに段階を順に処理し, 各記録に期とイベントを付けます.</p>
+<p>簿記の仕訳は <strong>会計の仕訳帳</strong> に記録します. 未履行の注文など, モデルが簿記の外で追跡する数量は <strong>契約の仕訳帳</strong> に記録します. 実行時に借方と貸方の合計が一致するかは検査しません. 一致を要件とするモデルでは, 期末など, 貸借が一致すべき時点をテストします.</p>
+<p>価格を固定して部門間の投入と産出を扱う産業連関モデルのテンプレートと, 取引ネットワークや投入係数を組み立てる部品が入っています. 最適化には, 焼きなまし法と実数値遺伝的アルゴリズムを使えます.</p>
+<h1 id="期の生産モデルを実行する">2 期の生産モデルを実行する</h1>
+<p>原材料 4 単位から始め, 2 期にわたって毎期 2 単位の原材料を製品に変える例です. <code>Event</code> 型の値 <code>Produce</code> が生産の段階を表し, <code>stageOf</code> がその段階の記録を定義します. 数量はどちらも非負で, 原材料の減少を <code>Hat</code>, 製品の増加を <code>Not</code> で表します.</p>
+<p>Stack では resolver を <code>lts-24.65</code> (GHC 9.10) にし, <code>extra-deps</code> に <code>exchangealgebra-0.8.0.0</code> と <code>exchangealgebra-simulation-0.1.0.0</code> を追加します. 例を実行するコンポーネントの <code>dependencies</code> には <code>exchangealgebra</code>, <code>exchangealgebra-simulation</code>, <code>base</code>, <code>binary</code>, <code>containers</code>, <code>deepseq</code>, <code>hashable</code> を指定します. <a href="https://github.com/yakagika/ExchangeAlgebra/tree/v0.8.0.0/exchangealgebra-simulation#run-a-production-stage">シミュレーション package の使用例</a>に設定例があります.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ot">{-# LANGUAGE DeriveAnyClass #-}</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ot">{-# LANGUAGE DeriveGeneric #-}</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ot">{-# LANGUAGE DerivingStrategies #-}</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ot">{-# LANGUAGE OverloadedStrings #-}</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="ot">{-# LANGUAGE TypeApplications #-}</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="ot">{-# LANGUAGE TypeFamilies #-}</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">Control.DeepSeq</span> (<span class="dt">NFData</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">Data.Binary</span> (<span class="dt">Binary</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">Data.Hashable</span> (<span class="dt">Hashable</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="kw">qualified</span> <span class="dt">Data.Map.Strict</span> <span class="kw">as</span> <span class="dt">Map</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">GHC.Generics</span> (<span class="dt">Generic</span>)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">ExchangeAlgebra.Accounting.Account</span> (<span class="dt">AccountTitles</span>(<span class="dt">Products</span>, <span class="dt">RawMaterials</span>))</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">ExchangeAlgebra.Algebra.Base</span> (<span class="dt">CountUnit</span>(<span class="dt">Amount</span>))</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">ExchangeAlgebra.Simulation.Context</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>  (<span class="dt">Side</span>(<span class="op">..</span>), <span class="dt">Sided</span>((<span class="op">:&lt;</span>)), atStart, balance, post, stage, (<span class="op">.+</span>), (<span class="op">.@</span>))</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">ExchangeAlgebra.Simulation.Eval</span> (<span class="dt">Run</span>(..), <span class="dt">Setup</span>(..))</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">ExchangeAlgebra.Simulation.Model</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>  (<span class="dt">ModelSig</span>(<span class="op">..</span>), <span class="dt">Obs</span>(<span class="op">..</span>), <span class="dt">Report</span>(<span class="op">..</span>), <span class="dt">When</span>(<span class="dt">TermEnd</span>), observeAgents, runModel)</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">ExchangeAlgebra.Simulation.Template.Vocabulary.Axes</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>  (<span class="dt">AccountBase</span>, <span class="dt">AccountKey</span>, <span class="dt">Good</span>(<span class="op">..</span>), <span class="dt">Owner</span>(<span class="op">..</span>), <span class="dt">SectorId</span>(<span class="op">..</span>))</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">ExchangeAlgebra.Simulation.Types</span> (mkTerm, unTerm)</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="kw">data</span> <span class="dt">Factory</span></span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="kw">data</span> <span class="dt">Event</span> <span class="ot">=</span> <span class="dt">Produce</span></span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>  <span class="kw">deriving</span> stock (<span class="dt">Bounded</span>, <span class="dt">Enum</span>, <span class="dt">Eq</span>, <span class="dt">Generic</span>, <span class="dt">Ord</span>, <span class="dt">Show</span>)</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>  <span class="kw">deriving</span> anyclass (<span class="dt">Binary</span>, <span class="dt">Hashable</span>, <span class="dt">NFData</span>)</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>products,<span class="ot"> materials ::</span> <span class="dt">AccountKey</span></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>products  <span class="ot">=</span> (<span class="dt">Products</span>,     <span class="dt">Good</span> <span class="dv">1</span>, <span class="dt">Owner</span> <span class="dv">1</span>, <span class="dt">Amount</span>)</span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>materials <span class="ot">=</span> (<span class="dt">RawMaterials</span>, <span class="dt">Good</span> <span class="dv">1</span>, <span class="dt">Owner</span> <span class="dv">1</span>, <span class="dt">Amount</span>)</span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a><span class="kw">instance</span> <span class="dt">ModelSig</span> <span class="dt">Factory</span> <span class="kw">where</span></span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>  <span class="kw">type</span> <span class="dt">EventT</span> <span class="dt">Factory</span> <span class="ot">=</span> <span class="dt">Event</span></span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>  <span class="kw">type</span> <span class="dt">KeyT</span>   <span class="dt">Factory</span> <span class="ot">=</span> <span class="dt">SectorId</span></span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>  <span class="kw">type</span> <span class="dt">BaseT</span>  <span class="dt">Factory</span> <span class="ot">=</span> <span class="dt">AccountBase</span></span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>  stageOf _ <span class="dt">Produce</span> <span class="ot">=</span> stage <span class="op">$</span> post <span class="op">$</span></span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>    <span class="dv">2</span> <span class="op">.@</span> <span class="dt">Not</span> <span class="op">:&lt;</span> products <span class="op">.+</span></span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>    <span class="dv">2</span> <span class="op">.@</span> <span class="dt">Hat</span> <span class="op">:&lt;</span> materials</span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a><span class="ot">opening ::</span> <span class="dt">Setup</span> <span class="dt">Factory</span></span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>opening <span class="ot">=</span> <span class="dt">Setup</span></span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>  { setupParams    <span class="ot">=</span> ()</span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>  , setupAgents    <span class="ot">=</span> Map.singleton (<span class="dt">SectorId</span> <span class="dv">1</span>) ()</span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>  , setupShared    <span class="ot">=</span> ()</span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>  , setupAccounts  <span class="ot">=</span> atStart [<span class="dv">4</span> <span class="op">.@</span> <span class="dt">Not</span> <span class="op">:&lt;</span> materials]</span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>  , setupContracts <span class="ot">=</span> atStart []</span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a><span class="ot">main ::</span> <span class="dt">IO</span> ()</span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a>main <span class="ot">=</span> <span class="kw">do</span></span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a>  first <span class="ot">&lt;-</span> <span class="fu">either</span> (<span class="fu">fail</span> <span class="op">.</span> <span class="fu">show</span>) <span class="fu">pure</span> (mkTerm <span class="dv">1</span>)</span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a>  lastTerm <span class="ot">&lt;-</span> <span class="fu">either</span> (<span class="fu">fail</span> <span class="op">.</span> <span class="fu">show</span>) <span class="fu">pure</span> (mkTerm <span class="dv">2</span>)</span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a>  <span class="kw">let</span> run <span class="ot">=</span> <span class="dt">Run</span> (first, lastTerm) <span class="dv">42</span></span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a>      stock <span class="ot">=</span> observeAgents <span class="dt">TermEnd</span> <span class="st">&quot;products&quot;</span> <span class="op">$</span> \_ _ book <span class="ot">-&gt;</span></span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a>        balance book products</span>
+<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a>  report <span class="ot">&lt;-</span> <span class="fu">either</span> (<span class="fu">fail</span> <span class="op">.</span> <span class="fu">show</span>) <span class="fu">pure</span> (runModel <span class="op">@</span><span class="dt">Factory</span> opening run stock)</span>
+<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mapM_</span> (\row <span class="ot">-&gt;</span> <span class="fu">print</span> (unTerm (obsTerm row), obsValue row)) (reportRows report)</span></code></pre></div>
+<p><code>opening</code> で原材料の期首数量を設定し, <code>runModel</code> に実行期間と観測方法を渡します. <code>observeAgents</code> に指定した <code>TermEnd</code> は観測の時点で, 各期末に会計の仕訳帳から製品の残高を読み取ります. プロジェクトのルートで <code>stack build</code> を実行し, 保存したプログラムを <code>stack runghc</code> に渡すと, (期, 期末の製品残高) が 1 行ずつ出ます.</p>
+<pre class="text"><code>(1,2.0)
+(2,4.0)</code></pre>
+<h1 id="exchangealgebra-0.8.0.0-の-api-と性能">exchangealgebra 0.8.0.0 の API と性能</h1>
+<p>本体には <code>ExchangeAlgebra.Algebra.Stream</code> と <code>ExchangeAlgebra.Journal.Stream</code> を加えました. <code>sigma</code> と同じ入力と生成関数を渡し, 合計, 残高, 元の項のうち必要なものを 1 回の走査で取得できます.</p>
+<p><code>ExBaseClass</code> の <code>getAccountTitle</code> と <code>setAccountTitle</code> に既定の実装を加えました. <code>AccountTitles</code> 型のフィールドを直接 1 つ持つタプルや <code>Generic</code> なレコードでは, 空のインスタンス宣言で既定の実装を使えます. 勘定科目には, 費用科目の <strong>棚卸資産廃棄損</strong> (<code>LossOnAbandonmentOfInventories</code>) を <code>AccountTitles</code> と <code>JcciTitles</code> に追加しました. 取り込み時には「商品廃棄損」と「原材料廃棄損」も同じ科目に解決します.</p>
+<p>項の順序が変わる操作もあります. <code>toList</code> は同じ基底かつ同じ <code>Hat</code> または <code>Not</code> の項を加えた順に返します. <code>map</code> も基底と <code>Hat</code> または <code>Not</code> の区別が変わらない項についてこの順序を保ちます. <code>vals</code> と <code>bases</code> はともに <code>toList</code> と同じ順序で返るので, そのまま <code>zip</code> して値と基底を対応づけられます.</p>
+<p>処理時間は, 選択される項が多い元帳の振替, 決算仕訳を作る <code>closingEntries</code>, 仕訳帳の <code>norm</code> で短くなりました. 0.7.0.1 との比較で時間が増えた操作もあります. 変更履歴の計測では, 摘要が 32 種ある仕訳帳の <code>bar</code> は基底数と項数に応じて 1.1〜2.6 倍の時間がかかりました. 4 つの基底に分かれた 1,000 項または 10,000 項から <code>sigma</code> や <code>fromList</code> で代数を作る処理は約 1.3 倍でした. <a href="https://hackage.haskell.org/package/exchangealgebra-0.8.0.0/changelog">0.8.0.0 の変更履歴</a>に他の変更と操作ごとの計測結果を載せています.</p>
+<h1 id="からの移行">0.7 からの移行</h1>
+<p>行列による分析, CSV 出力, 取引ネットワーク, 最適化を使うコンポーネントには <code>exchangealgebra-simulation</code> を依存に加えます. <code>ExchangeAlgebra.Simulation.Analysis</code>, <code>ExchangeAlgebra.Simulation.Output</code>, <code>ExchangeAlgebra.Simulation.Network</code> 系, <code>ExchangeAlgebra.Simulation.Optimize</code> 系の既存の import 名はそのまま使えます. 削除した名前からは次のように移行します.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>0.7 までのモジュール</th>
+<th>0.8 で使うモジュール</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>ExchangeAlgebra.Simulate</code> と <code>Engine</code>, <code>Lite</code></td>
+<td><code>ExchangeAlgebra.Simulation.Model</code> と <code>ExchangeAlgebra.Simulation.Eval</code> でモデルを書き直します.</td>
+</tr>
+<tr class="even">
+<td><code>ExchangeAlgebra.Simulate</code> 配下の <code>Policy</code>, <code>Random</code>, <code>Spill</code></td>
+<td>履歴の保持は <code>ExchangeAlgebra.Simulation.Ledger</code>, 名前付きの乱数は <code>ExchangeAlgebra.Simulation.Random</code>, 履歴の退避と復元は <code>ExchangeAlgebra.Simulation.Spill</code> を使います.</td>
+</tr>
+<tr class="odd">
+<td><code>ExchangeAlgebra.Simulate.Analysis</code></td>
+<td><code>ExchangeAlgebra.Simulation.Analysis</code></td>
+</tr>
+<tr class="even">
+<td><code>ExchangeAlgebra.Simulate.Network</code></td>
+<td><code>ExchangeAlgebra.Simulation.Network</code></td>
+</tr>
+<tr class="odd">
+<td><code>ExchangeAlgebra.Optimize</code> とその <code>Annealing</code>, <code>GA</code></td>
+<td>import の接頭辞を <code>ExchangeAlgebra.Simulation.Optimize</code> に変えます.</td>
+</tr>
+<tr class="even">
+<td><code>ExchangeAlgebra.Render.Simulation</code></td>
+<td><code>ExchangeAlgebra.Simulation.Output</code></td>
+</tr>
+<tr class="odd">
+<td><code>ExchangeAlgebra.Simulate.Visualize</code></td>
+<td>CSV を出力し, Python で描画します. ビルド設定から <code>visualize</code> フラグを外します.</td>
+</tr>
+</tbody>
+</table>
+<p>旧 <code>Spill</code> が書き出したファイルは, 書き出しに使った版で読みます. <code>writeFuncResults</code> と <code>writeFuncResultsWithContext</code> では, 期間の両端を組にして渡していた引数を, 時刻列の整形関数と, 出力順に並べた期のリストの 2 引数に置き換えます.</p>
+<p><code>toList</code> や <code>map</code> が返す同一基底・同一サイド内の逆順を補うために入れた <code>reverse</code> は外します. <code>vals</code> と <code>bases</code> を組み合わせる前に並べ替えていた箇所も見直し, 同一基底・同一サイドに複数の項がある CSV の期待行を更新します. <a href="https://github.com/yakagika/ExchangeAlgebra/tree/v0.8.0.0#migrating-to-08">0.8 への移行ガイド</a>に import と CSV 出力の変更手順があります.</p>
+<p><a href="https://yakagika.github.io/ExchangeAlgebra/">利用者向けマニュアル</a>は 2026-12-23 に英語版と日本語版を 0.8.0.0 の内容へ更新しました. シミュレーションはマニュアルの対象外です. 同日に <code>exchangealgebra-einvoice</code> 0.1.0.0 の Hackage メタデータを改訂し, 本体への依存範囲を <code>&gt;=0.7 &amp;&amp; &lt;0.9</code> に広げました. 版とソースコードは同じままで, 本体の 0.8 と組み合わせられます.</p>]]></description>
+    <pubDate>Wed, 23 Dec 2026 00:00:00 UT</pubDate>
+    <guid>/posts/2026-12-23-exchangealgebra-0-8-0-0.html</guid>
+    
+    <dc:creator>yakagika</dc:creator>
+</item>
+<item>
     <title>exchangealgebra の manual を公開しました</title>
     <link>/posts/2026-11-24-exchangealgebra-manual.html</link>
-    <description><![CDATA[<p>Haskell ライブラリ <a href="https://hackage.haskell.org/package/exchangealgebra"><code>exchangealgebra</code></a> の利用者向けの manual を公開しました.</p>
+    <description><![CDATA[<div class="note">
+<p><strong>追記 (2026-12-23).</strong> manual は 0.8.0.0 の内容に更新しました. この版の変更点は<a href="2026-12-23-exchangealgebra-0-8-0-0.html">exchangealgebra 0.8.0.0 と exchangealgebra-simulation 0.1.0.0 を公開しました</a>に書きました.</p>
+</div>
+<p>Haskell ライブラリ <a href="https://hackage.haskell.org/package/exchangealgebra"><code>exchangealgebra</code></a> の利用者向けの manual を公開しました.</p>
 <ul>
 <li>URL: <a href="https://yakagika.github.io/ExchangeAlgebra/" class="uri">https://yakagika.github.io/ExchangeAlgebra/</a></li>
 <li>言語: 英語版と和訳があり, 頁の右上で切り替えられます.</li>
@@ -29,7 +163,10 @@
 <item>
     <title>exchangealgebra 0.5.0.0 と 0.4 系からの変更点</title>
     <link>/posts/2026-09-04-exchangealgebra-0-5-0-0.html</link>
-    <description><![CDATA[<h1 id="はじめに">はじめに</h1>
+    <description><![CDATA[<div class="note">
+<p><strong>追記 (2026-12-23).</strong> この記事は 0.5.0.0 の時点の内容です. 0.8.0.0 では <code>ExchangeAlgebra.Simulate</code> 系のモジュールと <code>visualize</code> フラグが無くなり, シミュレーションの機能は別の package に移りました. 現在の版への移行は<a href="2026-12-23-exchangealgebra-0-8-0-0.html">exchangealgebra 0.8.0.0 と exchangealgebra-simulation 0.1.0.0 を公開しました</a>を見てください.</p>
+</div>
+<h1 id="はじめに">はじめに</h1>
 <p>Haskell ライブラリ <a href="https://hackage.haskell.org/package/exchangealgebra"><code>exchangealgebra</code></a> の 0.5.0.0 を 2026-09-04 に Hackage へ公開しました. <a href="2026-05-26-exchangealgebra-on-hackage.html">前回の記事</a>で告知した 0.4.0.0 (2026-05-18) から約 3 か月ぶりの major 版で, その間に minor の 0.4.1.0 と patch の 0.4.1.1, 0.4.1.2 を出しています. 破壊的変更は 1 つの major に集約する方針を採っているので, 0.5.0.0 には 3 か月分の API 変更がまとめて入っています. 本記事はライブラリ API の差分を 0.4 系の利用者向けに整理します (同梱 examples の監査評価ツール群の変更は扱いません). 代数構造そのもののチュートリアルは前回の予告どおり関連論文の正式公表後に別記事とします.</p>
 <ul>
 <li>Hackage: <a href="https://hackage.haskell.org/package/exchangealgebra-0.5.0.0" class="uri">https://hackage.haskell.org/package/exchangealgebra-0.5.0.0</a></li>
@@ -4956,7 +5093,10 @@ S = \{(x, y) \mid x \in \{1,2,3,4,5\}, y \in \{1,2,3,4,5\}, x &gt; y \}
 <item>
     <title>exchangealgebra を Hackage に登録</title>
     <link>/posts/2026-05-26-exchangealgebra-on-hackage.html</link>
-    <description><![CDATA[<h1 id="はじめに">はじめに</h1>
+    <description><![CDATA[<div class="note">
+<p><strong>追記 (2026-12-23).</strong> この記事は 0.4.0.0 の時点の内容です. その後の版で, モジュールの構成, シミュレーションと描画の機能, 依存の設定が変わりました. 現在の版の使い方は<a href="2026-12-23-exchangealgebra-0-8-0-0.html">exchangealgebra 0.8.0.0 と exchangealgebra-simulation 0.1.0.0 を公開しました</a>を見てください.</p>
+</div>
+<h1 id="はじめに">はじめに</h1>
 <p>自作の Haskell ライブラリ <a href="https://hackage.haskell.org/package/exchangealgebra"><code>exchangealgebra</code></a> を Hackage に登録しました. この投稿はその告知のみで, チュートリアル的な使い方は関連論文を正式公表してから別記事として書く予定です.</p>
 <p>ソースコードと README は GitHub にあります.</p>
 <ul>
@@ -7744,373 +7884,6 @@ HaskellではAND は <code>&amp;&amp;</code>, OR は <code>||</code>, NOT は <c
 </section>]]></description>
     <pubDate>Mon, 24 Mar 2025 00:00:00 UT</pubDate>
     <guid>/lectures/fp3.html</guid>
-    
-    <dc:creator>yakagika</dc:creator>
-</item>
-<item>
-    <title>関数型プログラミング Ch6 関数(応用編)</title>
-    <link>/lectures/fp6.html</link>
-    <description><![CDATA[<h1 id="関数応用編">関数(応用編)</h1>
-<p>前章では関数の定義・演算子・分岐・再帰といった基礎を学びました. 本章では, <strong>関数を第一級の値として扱う</strong> Haskell の強力な機能 ―― 高階関数, 無名関数(ラムダ式), 関数合成 ―― を学びます. これらは, 前章「式と文」で述べた ｢関数も式が表しうる値の一種である｣ という性質を最大限に活用するものです.</p>
-<h2 id="高階関数">高階関数</h2>
-<p>これまで扱ってきた関数の引数はすべて,値でしたが値ではなく<strong>関数</strong>を引数として指定することが可能です. <strong>関数を引数に取る関数を高階関数といいます</strong>.</p>
-<p>例えば関数<code>f</code>とリスト<code>[x,y,z]</code>を引数として受け取り,リストの各要素に<code>f</code>を適用したリスト<code>[f x, f y, f z]</code>を返す関数は以下のように実装できます.</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ot">applyFToList ::</span> (a <span class="ot">-&gt;</span> b) <span class="ot">-&gt;</span> [a] <span class="ot">-&gt;</span> [b]</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>applyFToList _ []     <span class="ot">=</span> []</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>applyFToList f (x<span class="op">:</span>xs) <span class="ot">=</span> f x <span class="op">:</span> applyFToList f xs</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>main <span class="ot">=</span> <span class="kw">do</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> applyFToList (<span class="dv">2</span><span class="op">*</span>) [<span class="dv">4</span>,<span class="dv">5</span>,<span class="dv">6</span>]  <span class="co">-- [8,10,12]</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> applyFToList (<span class="dv">1</span><span class="op">+</span>) [<span class="dv">4</span>,<span class="dv">5</span>,<span class="dv">6</span>]  <span class="co">-- [5,6,7]</span></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> applyFToList <span class="fu">show</span> [<span class="dv">4</span>,<span class="dv">5</span>,<span class="dv">6</span>]  <span class="co">-- [&quot;4&quot;,&quot;5&quot;,&quot;6&quot;]</span></span></code></pre></div>
-<p>関数部分は, <code>(a -&gt; b)</code>のように,丸括弧で囲んでいます.</p>
-<h3 id="map">map</h3>
-<p>この関数と同じものが組み込み関数(あらかじめ定義された関数)として提供されている代表的な高階関数<code>map :: (a -&gt; b) -&gt; [a] -&gt; [b]</code>です.</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>main <span class="ot">=</span> <span class="kw">do</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> <span class="fu">map</span> (<span class="dv">2</span><span class="op">*</span>) [<span class="dv">4</span>,<span class="dv">5</span>,<span class="dv">6</span>]  <span class="co">-- [8,10,12]</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> <span class="fu">map</span> (<span class="dv">1</span><span class="op">+</span>) [<span class="dv">4</span>,<span class="dv">5</span>,<span class="dv">6</span>]  <span class="co">-- [5,6,7]</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> <span class="fu">map</span> <span class="fu">show</span> [<span class="dv">4</span>,<span class="dv">5</span>,<span class="dv">6</span>]  <span class="co">-- [&quot;4&quot;,&quot;5&quot;,&quot;6&quot;]</span></span></code></pre></div>
-<p><code>map</code> を利用することで <a href="fp5.html#exercise-ch5-4">Exercise CH5-4</a> における <code>toStr :: [Int] -&gt; [Strings]</code> は <code>toStr = map show</code> として実装できます.</p>
-<div class="warn">
-<ul>
-<li><h2 id="prelude">Prelude</h2>
-Haskellの組み込み関数はライブラリ<code>Prelude</code>として提供されています.
-<code>Prelude</code>はすべてのプロジェクトで自動で読み込まれています.</li>
-</ul>
-<p><code>map</code>関数は他のライブラリでも同名のものが提供されているため,それらと名前が被っている場合はどちらの<code>map</code>を利用するのか判別できないというエラーが起きます.</p>
-<p>例として,<code>Data.Text</code>も<code>map</code>を提供しているために,<code>Data.Text</code>を<code>import</code>している場合には以下のようなエラーが出ます.</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">Ambiguous</span> occurrence ‘map’</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="ex">It</span> could refer to</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>       <span class="ex">either</span> ‘Prelude.map’,</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>              <span class="ex">imported</span> from ‘Prelude’ at app/practice.hs:1:1</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>              <span class="kw">(</span><span class="ex">and</span> originally defined in ‘GHC.Base’<span class="kw">)</span></span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>           <span class="ex">or</span> ‘Data.Text.map’,</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>              <span class="ex">imported</span> from ‘Data.Text’ at app/practice.hs:4:1-16</span></code></pre></div>
-<p>同名の関数が複数のライブラリで定義されている場合は,<code>Prelude.map</code>など,どのライブラリの<code>map</code>であるかを明示するか,
-<code>hiding</code>を利用して特定の関数のみを<code>import</code>対象から外します.</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">Data.Text</span> <span class="kw">hiding</span> (map)</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="co">-- map 以外すべてをimport</span></span></code></pre></div>
-<p>あるいは,利用する関数のみを明示的に<code>import</code>することも可能です.</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">Data.Text</span> <span class="kw">hiding</span> (<span class="dt">Text</span>,empty)</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="co">-- Text,emptyのみをimport</span></span></code></pre></div>
-</div>
-<p>以下, よく用いられる代表的な高階関数に関して紹介します.</p>
-<h3 id="filter">filter</h3>
-<p><code>filter :: (a -&gt; Bool) -&gt; [a] -&gt; [a]</code>はリストの中から与えられた関数で判定される条件に合致するもののみを抽出する関数です.</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>main <span class="ot">=</span> <span class="kw">do</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> <span class="fu">filter</span> (<span class="dv">10</span> <span class="op">&lt;</span> ) [<span class="dv">5</span>,<span class="dv">10</span>,<span class="dv">15</span>,<span class="dv">20</span>] <span class="co">--  [15,20]</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> <span class="fu">filter</span> (<span class="fu">elem</span> <span class="ch">&#39;a&#39;</span> ) [<span class="st">&quot;cat&quot;</span>,<span class="st">&quot;dog&quot;</span>,<span class="st">&quot;bird&quot;</span>]</span></code></pre></div>
-<h3 id="fold">fold</h3>
-<p><code>foldl :: (a -&gt; b -&gt; a) -&gt; a -&gt; [b] -&gt; a</code>,</p>
-<p><code>foldr :: (a -&gt; b -&gt; b) -&gt; b -&gt; [a] -&gt; b</code></p>
-<p>は畳み込み関数です. <code>foldl</code> はリストの左端, <code>foldr</code> はリストの右端から値を一つずつ抜き出して, 2引数関数によって一つの値に畳み込んでいきます.</p>
-<p><code>foldl</code> の型を部分ごとに読むと, 「<strong>畳む用の関数</strong>・<strong>初期値</strong>・<strong>これから畳まれるリスト</strong>」の3つを受け取って「<strong>畳まれた結果</strong>」を返す関数だと分かります.</p>
-<figure>
-<img src="/images/fp/ch6/foldl-type.png" alt="foldl の型: (畳む用の関数) → (初期値) → (これから畳まれるリスト) → (畳まれた結果)" />
-<figcaption aria-hidden="true">foldl の型: (畳む用の関数) → (初期値) → (これから畳まれるリスト) → (畳まれた結果)</figcaption>
-</figure>
-<div class="warn">
-<p>合計や積のように <strong>アキュムレータに値を蓄積していく</strong> 用途では, <code>Prelude</code> の <code>foldl</code> は遅延評価のため未評価のサンクが積み上がりスペースリークを起こすことがあります. 実用上は <code>Data.List</code> の <strong><code>foldl'</code></strong> (正格版)を使うのが定石です. 一方で <code>foldr</code> は遅延評価の恩恵で無限リストや短絡評価と相性が良く, 用途によって使い分けるのが一般的です.</p>
-</div>
-<p>例として,</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>main <span class="ot">=</span> <span class="kw">do</span></span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> <span class="fu">foldl</span> (<span class="op">+</span>) <span class="dv">0</span> [<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>] <span class="co">--  6</span></span></code></pre></div>
-<p>の挙動は,</p>
-<p><code>foldl (+) 0 [1,2,3]</code></p>
-<p><code>foldl (+) (0+1) [2,3]</code></p>
-<p><code>foldl (+) (1+2) [3]</code></p>
-<p><code>foldl (+) (3+3) []</code></p>
-<p><code>6</code></p>
-<p>となります.</p>
-<p><code>foldl</code> は「アキュムレータに値を蓄積していく」処理を一般化したものなので, <a href="fp5.html#exercise-ch5-4">Exercise CH5-4</a> で再帰を使って実装した <code>length2 :: [a] -&gt; Int</code> も, 各要素を見るたびにアキュムレータを <code>+1</code> する畳み込みとして書き直せます.</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- 再帰版 (Exercise CH5-4) を foldl で書き直したもの</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ot">length2 ::</span> [a] <span class="ot">-&gt;</span> <span class="dt">Int</span></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>length2 xs <span class="ot">=</span> <span class="fu">foldl</span> count <span class="dv">0</span> xs</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">where</span> count acc _ <span class="ot">=</span> acc <span class="op">+</span> <span class="dv">1</span></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>main <span class="ot">=</span> <span class="kw">do</span></span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> length2 [<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>,<span class="dv">4</span>,<span class="dv">5</span>]  <span class="co">-- 5</span></span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> length2 <span class="st">&quot;hello&quot;</span>      <span class="co">-- 5</span></span></code></pre></div>
-<p>ここで <code>count acc _ = acc + 1</code> は, 要素の <strong>中身は使わず</strong> (<code>_</code>) にアキュムレータ <code>acc</code> だけを 1 増やす2引数関数です. <code>foldl count 0 [1,2,3]</code> は <code>count (count (count 0 1) 2) 3</code> と展開され, 要素の個数だけ <code>+1</code> されるので長さが得られます.</p>
-<h3 id="zipwith-zip">zipWith, zip</h3>
-<p><code>zipWith :: (a -&gt; b -&gt; c) -&gt; [a] -&gt; [b] -&gt; [c]</code></p>
-<p>は2つのリストからそれぞれ値を順番に取り出して,関数を適用した結果をリストに格納する高階関数です.</p>
-<p>例として.</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>main <span class="ot">=</span> <span class="kw">do</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> <span class="fu">zipWith</span> (<span class="op">++</span>) [<span class="st">&quot;a&quot;</span>,<span class="st">&quot;b&quot;</span>,<span class="st">&quot;c&quot;</span>] [<span class="st">&quot;x&quot;</span>,<span class="st">&quot;y&quot;</span>,<span class="st">&quot;z&quot;</span>] <span class="co">--  [&quot;ax&quot;,&quot;by&quot;,&quot;cz&quot;]</span></span></code></pre></div>
-<p>の挙動は,</p>
-<p><code>zipWith (++) ["a","b","c"] ["x","y","z"]</code></p>
-<p><code>["a" ++ "x" ,"b" ++ "y","c" ++ "z"]</code></p>
-<p>となります.</p>
-<p><code>zip :: [a] -&gt; [b] -&gt; [(a,b)]</code></p>
-<p>は2つのリストからそれぞれ値を順番に取り出して,<code>[(左のリスト値,右のリストの値)]</code>を返す関数です.
-タプルを返す2引数関数 <code>,</code> によって <code>zipWith (,)</code> として実装されます.</p>
-<div class="sourceCode" id="cb10"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ot">zip&#39; ::</span> [a] <span class="ot">-&gt;</span> [b] <span class="ot">-&gt;</span> [(a,b)]</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>zip&#39; <span class="ot">=</span> <span class="fu">zipWith</span> (,)</span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="ot">tuple ::</span> a <span class="ot">-&gt;</span> b <span class="ot">-&gt;</span> (a,b)</span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>tuple a b <span class="ot">=</span> (a,b)</span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="ot">zip&#39;&#39; ::</span> [a] <span class="ot">-&gt;</span> [b] <span class="ot">-&gt;</span> [(a,b)]</span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>zip&#39;&#39; <span class="ot">=</span> <span class="fu">zipWith</span> tuple</span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>main <span class="ot">=</span> <span class="kw">do</span></span>
-<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> <span class="fu">zip</span> [<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>] [<span class="dv">11</span>,<span class="dv">12</span>,<span class="dv">13</span>] <span class="co">--  [(1,11),(2,12),(3,13)]</span></span>
-<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> zip&#39; [<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>] [<span class="dv">11</span>,<span class="dv">12</span>,<span class="dv">13</span>] <span class="co">--  [(1,11),(2,12),(3,13)]</span></span>
-<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> zip&#39;&#39; [<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>] [<span class="dv">11</span>,<span class="dv">12</span>,<span class="dv">13</span>] <span class="co">--  [(1,11),(2,12),(3,13)]</span></span></code></pre></div>
-<div class="note">
-<p><strong>ループを見抜く ― 「1個ずつ」の繰り返しを1つの操作として捉える</strong></p>
-<p>手続き型言語では <code>for</code> で要素を 1 個ずつ処理しますが, Haskell では私は <strong>「この繰り返しは 3 つのどれか」</strong> をまず考えます.</p>
-<ul>
-<li><strong>各要素を変換する → <code>map</code></strong> (例: 全部 2 倍にする, 全部 <code>show</code> で文字列にする)</li>
-<li><strong>条件で残す/捨てる → <code>filter</code></strong> (例: 偶数だけ取り出す)</li>
-<li><strong>全体を 1 つの値に畳む → <code>fold</code></strong> (例: 合計, 最大)</li>
-</ul>
-<p>この章の最初に手で書いた <code>applyFToList</code> は, 実は <code>map</code> そのものでした. 「先頭に <code>f</code> を当てて, 残りは再帰で…」と 1 個ずつ追う代わりに, <strong>リスト全体への 1 回の操作</strong> として <code>map f xs</code> と捉える. これが「ループを見抜く」ということです.</p>
-<p>頭の中でやっていること:</p>
-<ol type="1">
-<li>その繰り返しが結局 <strong>何を作りたいのか</strong> を見る (変換した新しいリストか, 絞り込んだリストか, 1 個の値か).</li>
-<li>上の対応表で <code>map</code> / <code>filter</code> / <code>fold</code> のどれに当たるかを決める.</li>
-<li>要素 1 個ぶんの処理だけをラムダや関数で書き, あとは高階関数に任せる.</li>
-</ol>
-<p><code>for</code> で「どう回すか」を書くのをやめ, 「何をしたいか」だけを書く. この見方ができると, 多くの繰り返しを自分で再帰で書かずに済むようになります.</p>
-</div>
-<section id="exercise-ch6-1" class="note">
-<h3>Exercise CH6-1</h3>
-<p><strong><code>map</code> / <code>foldl</code> / <code>zipWith</code> の活用</strong></p>
-<ul>
-<li>与えられた整数のリストの各要素を二乗する関数squareListを,mapを使って定義してください.</li>
-</ul>
-<div class="sourceCode" id="cb11"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>squareList [<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>,<span class="dv">4</span>] <span class="co">-- [1,4,9,16]</span></span></code></pre></div>
-<ul>
-<li>整数のリストの総積を計算する関数productListを,foldlを使って定義してください.</li>
-</ul>
-<div class="sourceCode" id="cb12"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>productList [<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>,<span class="dv">4</span>] <span class="co">-- 24</span></span></code></pre></div>
-<ul>
-<li>2つのリストから,それぞれの要素の大きい方を選んで新しいリストを作る関数maxListを,zipWithを使って定義してください.</li>
-</ul>
-<div class="sourceCode" id="cb13"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>maxList [<span class="dv">1</span>,<span class="dv">4</span>,<span class="dv">3</span>] [<span class="dv">2</span>,<span class="dv">2</span>,<span class="dv">5</span>] <span class="co">-- [2,4,5]</span></span></code></pre></div>
-<details class="protected" data-pass="yakagika">
-<summary>
-回答例
-</summary>
-<div class="sourceCode" id="cb14"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- map で各要素を 2 乗</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="ot">squareList ::</span> [<span class="dt">Int</span>] <span class="ot">-&gt;</span> [<span class="dt">Int</span>]</span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>squareList xs <span class="ot">=</span> <span class="fu">map</span> (<span class="op">^</span><span class="dv">2</span>) xs</span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="co">-- foldl で積を畳み込み (初期値 1)</span></span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="ot">productList ::</span> [<span class="dt">Int</span>] <span class="ot">-&gt;</span> <span class="dt">Int</span></span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>productList xs <span class="ot">=</span> <span class="fu">foldl</span> (<span class="op">*</span>) <span class="dv">1</span> xs</span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="co">-- zipWith で 2 要素ごとに大きい方を取る</span></span>
-<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a><span class="ot">maxList ::</span> [<span class="dt">Int</span>] <span class="ot">-&gt;</span> [<span class="dt">Int</span>] <span class="ot">-&gt;</span> [<span class="dt">Int</span>]</span>
-<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>maxList xs ys <span class="ot">=</span> <span class="fu">zipWith</span> (\x y <span class="ot">-&gt;</span> <span class="kw">if</span> x <span class="op">&gt;</span> y <span class="kw">then</span> x <span class="kw">else</span> y) xs ys</span>
-<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a><span class="co">-- 実行例</span></span>
-<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a><span class="ot">main ::</span> <span class="dt">IO</span> ()</span>
-<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>main <span class="ot">=</span> <span class="kw">do</span></span>
-<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span> <span class="op">$</span> squareList  [<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>,<span class="dv">4</span>]         <span class="co">-- [1,4,9,16]</span></span>
-<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span> <span class="op">$</span> productList [<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>,<span class="dv">4</span>]         <span class="co">-- 24</span></span>
-<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span> <span class="op">$</span> maxList     [<span class="dv">1</span>,<span class="dv">4</span>,<span class="dv">3</span>] [<span class="dv">2</span>,<span class="dv">2</span>,<span class="dv">5</span>]   <span class="co">-- [2,4,5]</span></span></code></pre></div>
-</details>
-</section>
-<h2 id="無名関数ラムダ式">無名関数(ラムダ式)</h2>
-<p>高階関数に与える関数はその場限りの利用となる場合が多いため,先程の<code>zipWith</code>と<code>tuple</code>によって<code>zip</code>を定義した例のように, いちいち別の関数名をつけることは手間が多くなり,コードも冗長になりがちです.
-そのような場合に, 使い捨ての関数を定義する手法が,<strong>無名関数(ラムダ式) Lambda expression</strong>です.</p>
-<p>ラムダ計算は<span class="math inline">\lambda</span>を表す記号,<code>\</code>を用いて, <code>\ 引数 -&gt; 返り値</code>の形で式を定義できます.</p>
-<p>例として,</p>
-<p><code>f x y z = x + y + z</code> は</p>
-<p><code>\ x y z -&gt; x + y + z</code> となります.</p>
-<p><code>zipWith</code> の例は以下のようにも定義できます.</p>
-<div class="sourceCode" id="cb15"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>main <span class="ot">=</span> <span class="kw">do</span></span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> <span class="fu">zip</span> [<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>] [<span class="dv">11</span>,<span class="dv">12</span>,<span class="dv">13</span>] <span class="co">-- [(1,11),(2,12),(3,13)]</span></span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> <span class="fu">zipWith</span> (\ x y <span class="ot">-&gt;</span> (x,y)) [<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>] [<span class="dv">11</span>,<span class="dv">12</span>,<span class="dv">13</span>] <span class="co">--  [(1,11),(2,12),(3,13)]</span></span></code></pre></div>
-<p>また,練習問題中の<code>maxList</code>は,以下のように定義できます.</p>
-<div class="sourceCode" id="cb16"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>main <span class="ot">=</span> <span class="kw">do</span></span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> <span class="fu">zipWith</span> (\x y <span class="ot">-&gt;</span> <span class="kw">if</span> x <span class="op">&gt;</span> y <span class="kw">then</span> x <span class="kw">else</span> y)</span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>                    [<span class="dv">1</span>,<span class="dv">4</span>,<span class="dv">3</span>]</span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>                    [<span class="dv">2</span>,<span class="dv">2</span>,<span class="dv">5</span>] <span class="co">-- [2,4,5]</span></span></code></pre></div>
-<div class="note">
-<ul>
-<li><h2 id="flip-と高階関数"><code>flip</code> と高階関数</h2></li>
-</ul>
-<p><code>flip :: (a -&gt; b -&gt; c) -&gt; b -&gt; a -&gt; c</code>は,<strong>関数の引数の順番を入れ替える関数</strong>であり,以下のような挙動を示します.</p>
-<div class="sourceCode" id="cb17"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>main <span class="ot">=</span> <span class="kw">do</span></span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>   <span class="fu">print</span> <span class="op">$</span> (,) <span class="st">&quot;a&quot;</span> <span class="st">&quot;b&quot;</span> <span class="co">-- (&quot;a&quot;,&quot;b&quot;)</span></span>
-<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>   <span class="fu">print</span> <span class="op">$</span> <span class="fu">flip</span> (,) <span class="st">&quot;a&quot;</span> <span class="st">&quot;b&quot;</span> <span class="co">-- (&quot;b&quot;,&quot;a&quot;)</span></span>
-<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>   <span class="co">---</span></span>
-<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>   <span class="fu">print</span> <span class="op">$</span> (<span class="op">&gt;</span>) <span class="dv">1</span> <span class="dv">2</span> <span class="co">-- False</span></span>
-<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>   <span class="fu">print</span> <span class="op">$</span> <span class="fu">flip</span> (<span class="op">&gt;</span>) <span class="dv">1</span> <span class="dv">2</span> <span class="co">-- True</span></span></code></pre></div>
-<p>高階関数にラムダ式を組み合わせたことで,記述が長くなった場合などには,<code>flip</code>で引数の関数とリストを入れ替え,<strong>手続き型言語における<code>for文</code>に近い記法</strong>を採用する場合があります.</p>
-<div class="sourceCode" id="cb18"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="ot">main ::</span> <span class="dt">IO</span> ()</span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>main <span class="ot">=</span> <span class="kw">do</span></span>
-<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>   <span class="fu">print</span> <span class="op">$</span> <span class="fu">flip</span> <span class="fu">map</span> [<span class="op">-</span><span class="dv">3</span> <span class="op">..</span> <span class="dv">3</span>]</span>
-<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>         <span class="op">$</span> \ x <span class="ot">-&gt;</span> <span class="kw">case</span> x <span class="op">&gt;=</span> <span class="dv">0</span> <span class="kw">of</span></span>
-<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>                <span class="dt">True</span>  <span class="ot">-&gt;</span> <span class="dv">1</span></span>
-<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>                <span class="dt">False</span> <span class="ot">-&gt;</span> <span class="dv">0</span></span>
-<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>        <span class="co">-- [0,0,0,1,1,1,1]</span></span></code></pre></div>
-<p>このような<code>flip</code>,ラムダ式と<code>$</code>を組み合わせた記法は今後の<strong>状態系</strong>や<strong>モナド</strong>に関する議論などで頻出します.
-また,このような書き方を前提とした<code>forM</code>,<code>forM_</code>などの関数も登場するので,頭の片隅に入れておいてください.</p>
-</div>
-<section id="exercise-ch6-2" class="note">
-<h3>Exercise CH6-2</h3>
-<p><strong>ラムダ式と高階関数の組合せ</strong></p>
-<ul>
-<li>ラムダ式と高階関数を利用して,リストの各要素に3を加える関数addThreeを定義してください.</li>
-</ul>
-<div class="sourceCode" id="cb19"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>addThree [<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>] <span class="co">-- [4,5,6]</span></span></code></pre></div>
-<ul>
-<li>ラムダ式と高階関数を利用して,整数のリストから偶数だけを取り出す関数onlyEvenを定義してください.</li>
-</ul>
-<div class="sourceCode" id="cb20"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>onlyEven [<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>,<span class="dv">4</span>,<span class="dv">5</span>,<span class="dv">6</span>] <span class="co">-- [2,4,6]</span></span></code></pre></div>
-<ul>
-<li>ラムダ式と高階関数を利用して,整数のリストに含まれる要素の絶対値の合計を求める関数sumAbsを定義してください.</li>
-</ul>
-<div class="sourceCode" id="cb21"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>sumAbs [<span class="op">-</span><span class="dv">3</span>,<span class="dv">4</span>,<span class="op">-</span><span class="dv">1</span>,<span class="dv">2</span>] <span class="co">-- 10</span></span></code></pre></div>
-<details class="protected" data-pass="yakagika">
-<summary>
-回答例
-</summary>
-<div class="sourceCode" id="cb22"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- map とラムダ式で各要素に 3 を足す</span></span>
-<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="ot">addThree ::</span> [<span class="dt">Int</span>] <span class="ot">-&gt;</span> [<span class="dt">Int</span>]</span>
-<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>addThree xs <span class="ot">=</span> <span class="fu">map</span> (\x <span class="ot">-&gt;</span> x <span class="op">+</span> <span class="dv">3</span>) xs</span>
-<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="co">-- filter とラムダ式で偶数のみを取り出す</span></span>
-<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="ot">onlyEven ::</span> [<span class="dt">Int</span>] <span class="ot">-&gt;</span> [<span class="dt">Int</span>]</span>
-<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>onlyEven xs <span class="ot">=</span> <span class="fu">filter</span> (\x <span class="ot">-&gt;</span> x <span class="ot">`mod`</span> <span class="dv">2</span> <span class="op">==</span> <span class="dv">0</span>) xs</span>
-<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a><span class="co">-- map で絶対値へ変換してから sum で合計</span></span>
-<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a><span class="ot">sumAbs ::</span> [<span class="dt">Int</span>] <span class="ot">-&gt;</span> <span class="dt">Int</span></span>
-<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>sumAbs xs <span class="ot">=</span> <span class="fu">sum</span> (<span class="fu">map</span> (\x <span class="ot">-&gt;</span> <span class="fu">abs</span> x) xs)</span>
-<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a><span class="co">-- 実行例</span></span>
-<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a><span class="ot">main ::</span> <span class="dt">IO</span> ()</span>
-<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a>main <span class="ot">=</span> <span class="kw">do</span></span>
-<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span> <span class="op">$</span> addThree [<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>]         <span class="co">-- [4,5,6]</span></span>
-<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span> <span class="op">$</span> onlyEven [<span class="dv">1</span>,<span class="dv">2</span>,<span class="dv">3</span>,<span class="dv">4</span>,<span class="dv">5</span>,<span class="dv">6</span>]   <span class="co">-- [2,4,6]</span></span>
-<span id="cb22-18"><a href="#cb22-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span> <span class="op">$</span> sumAbs   [<span class="op">-</span><span class="dv">3</span>,<span class="dv">4</span>,<span class="op">-</span><span class="dv">1</span>,<span class="dv">2</span>]     <span class="co">-- 10</span></span></code></pre></div>
-</details>
-</section>
-<h2 id="関数合成">関数合成</h2>
-<p>数学において,2つの関数 <span class="math inline">f(x), g(x)</span>があるとき, <span class="math inline">f(g(x))</span>を合成関数と呼び, <span class="math display">f \circ g </span> とも書きます.
-通常Haskellでも関数を合成する場合には,</p>
-<p><code>f (g x)</code> あるいは <code>f $ g x</code> と書きますが,関数 <code>(.)</code>によって <code>(f . g) x</code> と書くことができます.
-関数定義においては</p>
-<p><code>h = f . g</code> のように定義することが可能です.</p>
-<div class="sourceCode" id="cb23"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="ot">f ::</span> <span class="dt">Int</span> <span class="ot">-&gt;</span> <span class="dt">Int</span></span>
-<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>f x <span class="ot">=</span> <span class="dv">2</span> <span class="op">*</span> x</span>
-<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a><span class="ot">g ::</span> <span class="dt">Int</span> <span class="ot">-&gt;</span> <span class="dt">Int</span></span>
-<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>g x <span class="ot">=</span> <span class="dv">3</span> <span class="op">+</span> x</span>
-<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a><span class="co">-- 実行例</span></span>
-<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a><span class="ot">main ::</span> <span class="dt">IO</span> ()</span>
-<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>main <span class="ot">=</span> <span class="kw">do</span></span>
-<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>    <span class="co">-- f(g(x))</span></span>
-<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> f <span class="op">$</span> g <span class="dv">2</span> <span class="co">-- 10</span></span>
-<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a>    <span class="co">-- (f . g) x, すなわち合成関数</span></span>
-<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> (f <span class="op">.</span> g) <span class="dv">2</span> <span class="co">-- 10</span></span>
-<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a>    <span class="co">-- 定義</span></span>
-<span id="cb23-16"><a href="#cb23-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> h <span class="ot">=</span> f <span class="op">.</span> g</span>
-<span id="cb23-17"><a href="#cb23-17" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> h <span class="dv">2</span> <span class="co">-- 10</span></span></code></pre></div>
-<h3 id="小さな関数を合成して組み立てる">小さな関数を合成して組み立てる</h3>
-<p>関数合成を使うと, プログラムを小さな関数の組み合わせとして書けます. 例として, 整数のリストの各要素を 2 乗した合計を求める関数を考えます.</p>
-<div class="sourceCode" id="cb24"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="ot">square ::</span> <span class="dt">Int</span> <span class="ot">-&gt;</span> <span class="dt">Int</span></span>
-<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>square x <span class="ot">=</span> x <span class="op">*</span> x</span>
-<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a><span class="ot">sumOfSquares ::</span> [<span class="dt">Int</span>] <span class="ot">-&gt;</span> <span class="dt">Int</span></span>
-<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>sumOfSquares <span class="ot">=</span> <span class="fu">sum</span> <span class="op">.</span> <span class="fu">map</span> square</span></code></pre></div>
-<p><code>sumOfSquares</code> は, 2 乗する <code>square</code>, リストの各要素に関数を適用する <code>map</code>, 合計を求める <code>sum</code> の 3 つを合成しただけの関数です. <code>square</code> は 2 乗するだけの関数なので, この用途以外にもそのまま使えます. <code>map</code> と <code>sum</code> は標準ライブラリの汎用の関数を再利用しています. 大きな処理を独立した小さな関数に分け, それぞれを別の場所でも使えるこの性質を <strong>モジュラー性</strong> といいます.</p>
-<p>合成で組み立てたプログラムは, 数式と同じ要領で書き換えられます. 例えば <code>map</code> については, 任意の関数 <code>f</code>, <code>g</code> について次の等式が成り立ちます.</p>
-<p><span class="math display">
-\mathrm{map}\ f \circ \mathrm{map}\ g = \mathrm{map}\ (f \circ g)
-</span></p>
-<p>左辺はリストを 2 回走査し, 右辺は 1 回で済みますが, どちらも同じリストを返します. この等式を使えば, プログラムの意味を変えずに書き換えられます.</p>
-<div class="sourceCode" id="cb25"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- 2 乗してから 1 を足す. 左辺の形 (リストを 2 回走査する)</span></span>
-<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="ot">squarePlusOneTwice ::</span> [<span class="dt">Int</span>] <span class="ot">-&gt;</span> [<span class="dt">Int</span>]</span>
-<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>squarePlusOneTwice <span class="ot">=</span> <span class="fu">map</span> (<span class="op">+</span> <span class="dv">1</span>) <span class="op">.</span> <span class="fu">map</span> square</span>
-<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a><span class="co">-- 右辺の形 (リストを 1 回走査する)</span></span>
-<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a><span class="ot">squarePlusOneOnce ::</span> [<span class="dt">Int</span>] <span class="ot">-&gt;</span> [<span class="dt">Int</span>]</span>
-<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>squarePlusOneOnce <span class="ot">=</span> <span class="fu">map</span> ((<span class="op">+</span> <span class="dv">1</span>) <span class="op">.</span> square)</span>
-<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a><span class="co">-- 実行例</span></span>
-<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a><span class="ot">main ::</span> <span class="dt">IO</span> ()</span>
-<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a>main <span class="ot">=</span> <span class="kw">do</span></span>
-<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> sumOfSquares [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>]        <span class="co">-- 14</span></span>
-<span id="cb25-13"><a href="#cb25-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> squarePlusOneTwice [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>]  <span class="co">-- [2,5,10]</span></span>
-<span id="cb25-14"><a href="#cb25-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span> <span class="op">$</span> squarePlusOneOnce [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>]   <span class="co">-- [2,5,10]</span></span></code></pre></div>
-<p>このように, 等式を使って意味を変えずにプログラムを書き換えることを <strong>等式推論 (equational reasoning)</strong> と呼びます. 書き換えの前後で結果が変わらないことが等式で保証されるので, リファクタリングや最適化を安心して行えます.</p>
-<p>同じ計算を手続き型の Python で書くと, 次のようになります.</p>
-<div class="sourceCode" id="cb26"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> sum_of_squares(xs):</span>
-<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>    total <span class="op">=</span> <span class="dv">0</span></span>
-<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> x <span class="kw">in</span> xs:</span>
-<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>        total <span class="op">=</span> total <span class="op">+</span> x <span class="op">*</span> x</span>
-<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> total</span></code></pre></div>
-<p>ここでは <code>total</code> という書き換えられる変数とループが一体となって計算を構成しています. <code>x * x</code> の部分を別の関数として切り出すことはできても, 「合計を求める」部分と「2 乗する」部分を独立した部品として切り離して再利用することは難しく, 上の等式のような書き換えも行えません.</p>
-<p>モジュラー性と等式推論は, <a href="fp1.html">第1章</a>で関数型言語の利点として名前を挙げたものです.</p>
-<h2 id="練習問題関数応用">練習問題(関数応用)</h2>
-<section id="exercise-ch6-3" class="note">
-<h3>Exercise CH6-3</h3>
-<p><strong>統計量 (標本標準偏差・積率相関係数)</strong></p>
-<ul>
-<li><p>与えられたリストの標本標準偏差<code>s</code>を計算する関数を実装してください.</p></li>
-<li><p>与えられた2つのリストの積率相関係数<code>r</code>を計算する関数を実装してください.</p></li>
-</ul>
-<p>それぞれの定義は以下とします.</p>
-<p><span class="math display">
-s = \sqrt{\frac{\sum_{i=1}^{n}(x_i - \bar{x})^2}{n}}
-</span>
-<span class="math display">
-r = \frac{\sum_{i=1}^{n}(x_i - \bar{x})(y_i - \bar{y})}{\sqrt{\sum_{i=1}^{n}(x_i - \bar{x})^2 \sum_{i=1}^{n}(y_i - \bar{y})^2}}
-</span></p>
-<div class="warn">
-<p>この演習は本章で学んだ <code>map</code> ・ <code>zipWith</code> ・ ラムダ式と, 前章の <code>where</code> 節を組み合わせて解く <strong>応用総合問題</strong> です. 各要素の偏差を <code>map</code> で, 2 リストの積和を <code>zipWith</code> で計算するのがポイントです.</p>
-</div>
-<div class="sourceCode" id="cb27"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- 実行例</span></span>
-<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="ot">main ::</span> <span class="dt">IO</span> ()</span>
-<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>main <span class="ot">=</span> <span class="kw">do</span></span>
-<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">let</span> xs <span class="ot">=</span> [<span class="dv">1</span>, <span class="dv">2</span> <span class="op">..</span> <span class="dv">5</span>]</span>
-<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>      ys <span class="ot">=</span> [<span class="dv">5</span>, <span class="dv">4</span> <span class="op">..</span> <span class="dv">1</span>]</span>
-<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">putStrLn</span> <span class="op">$</span> <span class="st">&quot;標準偏差: &quot;</span> <span class="op">++</span> <span class="fu">show</span> (stddev xs) <span class="co">--  1.4142135623730951</span></span>
-<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">putStrLn</span> <span class="op">$</span> <span class="st">&quot;相関係数: &quot;</span> <span class="op">++</span> <span class="fu">show</span> (correlation xs ys) <span class="co">-- -0.9999999999999998</span></span></code></pre></div>
-<details class="protected" data-pass="yakagika">
-<summary>
-回答例
-</summary>
-<div class="sourceCode" id="cb28"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- 平均値を求める関数</span></span>
-<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="ot">mean ::</span> [<span class="dt">Double</span>] <span class="ot">-&gt;</span> <span class="dt">Double</span></span>
-<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>mean xs <span class="ot">=</span> <span class="fu">sum</span> xs <span class="op">/</span> <span class="fu">fromIntegral</span> (<span class="fu">length</span> xs)</span>
-<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a><span class="co">-- 標本標準偏差を求める関数</span></span>
-<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a><span class="ot">stddev ::</span> [<span class="dt">Double</span>] <span class="ot">-&gt;</span> <span class="dt">Double</span></span>
-<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>stddev xs <span class="ot">=</span> <span class="fu">sqrt</span> variance</span>
-<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>  <span class="kw">where</span></span>
-<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a>    m <span class="ot">=</span> mean xs</span>
-<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a>    n <span class="ot">=</span> <span class="fu">fromIntegral</span> (<span class="fu">length</span> xs)</span>
-<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a>    variance <span class="ot">=</span> <span class="fu">sum</span> (<span class="fu">map</span> (\x <span class="ot">-&gt;</span> (x <span class="op">-</span> m)<span class="op">^</span><span class="dv">2</span>) xs) <span class="op">/</span> n</span>
-<span id="cb28-12"><a href="#cb28-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb28-13"><a href="#cb28-13" aria-hidden="true" tabindex="-1"></a><span class="co">-- 積率相関係数を求める関数</span></span>
-<span id="cb28-14"><a href="#cb28-14" aria-hidden="true" tabindex="-1"></a><span class="ot">correlation ::</span> [<span class="dt">Double</span>] <span class="ot">-&gt;</span> [<span class="dt">Double</span>] <span class="ot">-&gt;</span> <span class="dt">Double</span></span>
-<span id="cb28-15"><a href="#cb28-15" aria-hidden="true" tabindex="-1"></a>correlation xs ys <span class="ot">=</span> covariance <span class="op">/</span> (stddev xs <span class="op">*</span> stddev ys)</span>
-<span id="cb28-16"><a href="#cb28-16" aria-hidden="true" tabindex="-1"></a>  <span class="kw">where</span></span>
-<span id="cb28-17"><a href="#cb28-17" aria-hidden="true" tabindex="-1"></a>    mx <span class="ot">=</span> mean xs</span>
-<span id="cb28-18"><a href="#cb28-18" aria-hidden="true" tabindex="-1"></a>    my <span class="ot">=</span> mean ys</span>
-<span id="cb28-19"><a href="#cb28-19" aria-hidden="true" tabindex="-1"></a>    n  <span class="ot">=</span> <span class="fu">fromIntegral</span> (<span class="fu">length</span> xs)</span>
-<span id="cb28-20"><a href="#cb28-20" aria-hidden="true" tabindex="-1"></a>    covariance <span class="ot">=</span> <span class="fu">sum</span> (<span class="fu">zipWith</span> (\x y <span class="ot">-&gt;</span> (x <span class="op">-</span> mx)<span class="op">*</span>(y <span class="op">-</span> my)) xs ys) <span class="op">/</span> n</span>
-<span id="cb28-21"><a href="#cb28-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb28-22"><a href="#cb28-22" aria-hidden="true" tabindex="-1"></a><span class="co">-- 実行例</span></span>
-<span id="cb28-23"><a href="#cb28-23" aria-hidden="true" tabindex="-1"></a><span class="ot">main ::</span> <span class="dt">IO</span> ()</span>
-<span id="cb28-24"><a href="#cb28-24" aria-hidden="true" tabindex="-1"></a>main <span class="ot">=</span> <span class="kw">do</span></span>
-<span id="cb28-25"><a href="#cb28-25" aria-hidden="true" tabindex="-1"></a>  <span class="kw">let</span> xs <span class="ot">=</span> [<span class="dv">1</span>, <span class="dv">2</span> <span class="op">..</span> <span class="dv">5</span>]</span>
-<span id="cb28-26"><a href="#cb28-26" aria-hidden="true" tabindex="-1"></a>      ys <span class="ot">=</span> [<span class="dv">5</span>, <span class="dv">4</span> <span class="op">..</span> <span class="dv">1</span>]</span>
-<span id="cb28-27"><a href="#cb28-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">putStrLn</span> <span class="op">$</span> <span class="st">&quot;標準偏差: &quot;</span> <span class="op">++</span> <span class="fu">show</span> (stddev xs) <span class="co">--  1.4142135623730951</span></span>
-<span id="cb28-28"><a href="#cb28-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">putStrLn</span> <span class="op">$</span> <span class="st">&quot;相関係数: &quot;</span> <span class="op">++</span> <span class="fu">show</span> (correlation xs ys) <span class="co">-- -0.9999999999999998</span></span></code></pre></div>
-</details>
-</section>]]></description>
-    <pubDate>Fri, 18 Oct 2024 00:00:00 UT</pubDate>
-    <guid>/lectures/fp6.html</guid>
     
     <dc:creator>yakagika</dc:creator>
 </item>

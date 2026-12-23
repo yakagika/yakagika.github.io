@@ -7,12 +7,146 @@
         <description><![CDATA[Personal blog of yakagika]]></description>
         <atom:link href="/tags/accounting.xml" rel="self"
                    type="application/rss+xml" />
-        <lastBuildDate>Tue, 24 Nov 2026 00:00:00 UT</lastBuildDate>
+        <lastBuildDate>Wed, 23 Dec 2026 00:00:00 UT</lastBuildDate>
         
         <item>
+    <title>exchangealgebra 0.8.0.0 と exchangealgebra-simulation 0.1.0.0 を公開しました</title>
+    <link>/posts/2026-12-23-exchangealgebra-0-8-0-0.html</link>
+    <description><![CDATA[<p>2026-12-22 に <a href="https://hackage.haskell.org/package/exchangealgebra-0.8.0.0">exchangealgebra 0.8.0.0</a> と <a href="https://hackage.haskell.org/package/exchangealgebra-simulation-0.1.0.0">exchangealgebra-simulation 0.1.0.0</a> を Hackage に公開しました. 仕訳や振替を交換代数で扱う本体からシミュレーション機能を分け, モデルの記述と実行を担う package を新設しました. <a href="https://github.com/yakagika/ExchangeAlgebra/releases/tag/v0.8.0.0">GitHub Release</a>も公開しています.</p>
+<h1 id="仕訳帳を使ったシミュレーション">仕訳帳を使ったシミュレーション</h1>
+<p><code>exchangealgebra-simulation</code> では, エージェントが各期に行う取引や生産を, 仕訳帳に記録するモデルを書けます. モデルは 1 期の処理を複数の段階に分け, 各段階を <strong>イベント</strong> (モデルが定義する型の値) で識別します. 実行時には期ごとに段階を順に処理し, 各記録に期とイベントを付けます.</p>
+<p>簿記の仕訳は <strong>会計の仕訳帳</strong> に記録します. 未履行の注文など, モデルが簿記の外で追跡する数量は <strong>契約の仕訳帳</strong> に記録します. 実行時に借方と貸方の合計が一致するかは検査しません. 一致を要件とするモデルでは, 期末など, 貸借が一致すべき時点をテストします.</p>
+<p>価格を固定して部門間の投入と産出を扱う産業連関モデルのテンプレートと, 取引ネットワークや投入係数を組み立てる部品が入っています. 最適化には, 焼きなまし法と実数値遺伝的アルゴリズムを使えます.</p>
+<h1 id="期の生産モデルを実行する">2 期の生産モデルを実行する</h1>
+<p>原材料 4 単位から始め, 2 期にわたって毎期 2 単位の原材料を製品に変える例です. <code>Event</code> 型の値 <code>Produce</code> が生産の段階を表し, <code>stageOf</code> がその段階の記録を定義します. 数量はどちらも非負で, 原材料の減少を <code>Hat</code>, 製品の増加を <code>Not</code> で表します.</p>
+<p>Stack では resolver を <code>lts-24.65</code> (GHC 9.10) にし, <code>extra-deps</code> に <code>exchangealgebra-0.8.0.0</code> と <code>exchangealgebra-simulation-0.1.0.0</code> を追加します. 例を実行するコンポーネントの <code>dependencies</code> には <code>exchangealgebra</code>, <code>exchangealgebra-simulation</code>, <code>base</code>, <code>binary</code>, <code>containers</code>, <code>deepseq</code>, <code>hashable</code> を指定します. <a href="https://github.com/yakagika/ExchangeAlgebra/tree/v0.8.0.0/exchangealgebra-simulation#run-a-production-stage">シミュレーション package の使用例</a>に設定例があります.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ot">{-# LANGUAGE DeriveAnyClass #-}</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ot">{-# LANGUAGE DeriveGeneric #-}</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ot">{-# LANGUAGE DerivingStrategies #-}</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ot">{-# LANGUAGE OverloadedStrings #-}</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="ot">{-# LANGUAGE TypeApplications #-}</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="ot">{-# LANGUAGE TypeFamilies #-}</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">Control.DeepSeq</span> (<span class="dt">NFData</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">Data.Binary</span> (<span class="dt">Binary</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">Data.Hashable</span> (<span class="dt">Hashable</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="kw">qualified</span> <span class="dt">Data.Map.Strict</span> <span class="kw">as</span> <span class="dt">Map</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">GHC.Generics</span> (<span class="dt">Generic</span>)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">ExchangeAlgebra.Accounting.Account</span> (<span class="dt">AccountTitles</span>(<span class="dt">Products</span>, <span class="dt">RawMaterials</span>))</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">ExchangeAlgebra.Algebra.Base</span> (<span class="dt">CountUnit</span>(<span class="dt">Amount</span>))</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">ExchangeAlgebra.Simulation.Context</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>  (<span class="dt">Side</span>(<span class="op">..</span>), <span class="dt">Sided</span>((<span class="op">:&lt;</span>)), atStart, balance, post, stage, (<span class="op">.+</span>), (<span class="op">.@</span>))</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">ExchangeAlgebra.Simulation.Eval</span> (<span class="dt">Run</span>(..), <span class="dt">Setup</span>(..))</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">ExchangeAlgebra.Simulation.Model</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>  (<span class="dt">ModelSig</span>(<span class="op">..</span>), <span class="dt">Obs</span>(<span class="op">..</span>), <span class="dt">Report</span>(<span class="op">..</span>), <span class="dt">When</span>(<span class="dt">TermEnd</span>), observeAgents, runModel)</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">ExchangeAlgebra.Simulation.Template.Vocabulary.Axes</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>  (<span class="dt">AccountBase</span>, <span class="dt">AccountKey</span>, <span class="dt">Good</span>(<span class="op">..</span>), <span class="dt">Owner</span>(<span class="op">..</span>), <span class="dt">SectorId</span>(<span class="op">..</span>))</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">ExchangeAlgebra.Simulation.Types</span> (mkTerm, unTerm)</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="kw">data</span> <span class="dt">Factory</span></span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="kw">data</span> <span class="dt">Event</span> <span class="ot">=</span> <span class="dt">Produce</span></span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>  <span class="kw">deriving</span> stock (<span class="dt">Bounded</span>, <span class="dt">Enum</span>, <span class="dt">Eq</span>, <span class="dt">Generic</span>, <span class="dt">Ord</span>, <span class="dt">Show</span>)</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>  <span class="kw">deriving</span> anyclass (<span class="dt">Binary</span>, <span class="dt">Hashable</span>, <span class="dt">NFData</span>)</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>products,<span class="ot"> materials ::</span> <span class="dt">AccountKey</span></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>products  <span class="ot">=</span> (<span class="dt">Products</span>,     <span class="dt">Good</span> <span class="dv">1</span>, <span class="dt">Owner</span> <span class="dv">1</span>, <span class="dt">Amount</span>)</span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>materials <span class="ot">=</span> (<span class="dt">RawMaterials</span>, <span class="dt">Good</span> <span class="dv">1</span>, <span class="dt">Owner</span> <span class="dv">1</span>, <span class="dt">Amount</span>)</span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a><span class="kw">instance</span> <span class="dt">ModelSig</span> <span class="dt">Factory</span> <span class="kw">where</span></span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>  <span class="kw">type</span> <span class="dt">EventT</span> <span class="dt">Factory</span> <span class="ot">=</span> <span class="dt">Event</span></span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>  <span class="kw">type</span> <span class="dt">KeyT</span>   <span class="dt">Factory</span> <span class="ot">=</span> <span class="dt">SectorId</span></span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>  <span class="kw">type</span> <span class="dt">BaseT</span>  <span class="dt">Factory</span> <span class="ot">=</span> <span class="dt">AccountBase</span></span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>  stageOf _ <span class="dt">Produce</span> <span class="ot">=</span> stage <span class="op">$</span> post <span class="op">$</span></span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>    <span class="dv">2</span> <span class="op">.@</span> <span class="dt">Not</span> <span class="op">:&lt;</span> products <span class="op">.+</span></span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>    <span class="dv">2</span> <span class="op">.@</span> <span class="dt">Hat</span> <span class="op">:&lt;</span> materials</span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a><span class="ot">opening ::</span> <span class="dt">Setup</span> <span class="dt">Factory</span></span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>opening <span class="ot">=</span> <span class="dt">Setup</span></span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>  { setupParams    <span class="ot">=</span> ()</span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>  , setupAgents    <span class="ot">=</span> Map.singleton (<span class="dt">SectorId</span> <span class="dv">1</span>) ()</span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>  , setupShared    <span class="ot">=</span> ()</span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>  , setupAccounts  <span class="ot">=</span> atStart [<span class="dv">4</span> <span class="op">.@</span> <span class="dt">Not</span> <span class="op">:&lt;</span> materials]</span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>  , setupContracts <span class="ot">=</span> atStart []</span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a><span class="ot">main ::</span> <span class="dt">IO</span> ()</span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a>main <span class="ot">=</span> <span class="kw">do</span></span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a>  first <span class="ot">&lt;-</span> <span class="fu">either</span> (<span class="fu">fail</span> <span class="op">.</span> <span class="fu">show</span>) <span class="fu">pure</span> (mkTerm <span class="dv">1</span>)</span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a>  lastTerm <span class="ot">&lt;-</span> <span class="fu">either</span> (<span class="fu">fail</span> <span class="op">.</span> <span class="fu">show</span>) <span class="fu">pure</span> (mkTerm <span class="dv">2</span>)</span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a>  <span class="kw">let</span> run <span class="ot">=</span> <span class="dt">Run</span> (first, lastTerm) <span class="dv">42</span></span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a>      stock <span class="ot">=</span> observeAgents <span class="dt">TermEnd</span> <span class="st">&quot;products&quot;</span> <span class="op">$</span> \_ _ book <span class="ot">-&gt;</span></span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a>        balance book products</span>
+<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a>  report <span class="ot">&lt;-</span> <span class="fu">either</span> (<span class="fu">fail</span> <span class="op">.</span> <span class="fu">show</span>) <span class="fu">pure</span> (runModel <span class="op">@</span><span class="dt">Factory</span> opening run stock)</span>
+<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mapM_</span> (\row <span class="ot">-&gt;</span> <span class="fu">print</span> (unTerm (obsTerm row), obsValue row)) (reportRows report)</span></code></pre></div>
+<p><code>opening</code> で原材料の期首数量を設定し, <code>runModel</code> に実行期間と観測方法を渡します. <code>observeAgents</code> に指定した <code>TermEnd</code> は観測の時点で, 各期末に会計の仕訳帳から製品の残高を読み取ります. プロジェクトのルートで <code>stack build</code> を実行し, 保存したプログラムを <code>stack runghc</code> に渡すと, (期, 期末の製品残高) が 1 行ずつ出ます.</p>
+<pre class="text"><code>(1,2.0)
+(2,4.0)</code></pre>
+<h1 id="exchangealgebra-0.8.0.0-の-api-と性能">exchangealgebra 0.8.0.0 の API と性能</h1>
+<p>本体には <code>ExchangeAlgebra.Algebra.Stream</code> と <code>ExchangeAlgebra.Journal.Stream</code> を加えました. <code>sigma</code> と同じ入力と生成関数を渡し, 合計, 残高, 元の項のうち必要なものを 1 回の走査で取得できます.</p>
+<p><code>ExBaseClass</code> の <code>getAccountTitle</code> と <code>setAccountTitle</code> に既定の実装を加えました. <code>AccountTitles</code> 型のフィールドを直接 1 つ持つタプルや <code>Generic</code> なレコードでは, 空のインスタンス宣言で既定の実装を使えます. 勘定科目には, 費用科目の <strong>棚卸資産廃棄損</strong> (<code>LossOnAbandonmentOfInventories</code>) を <code>AccountTitles</code> と <code>JcciTitles</code> に追加しました. 取り込み時には「商品廃棄損」と「原材料廃棄損」も同じ科目に解決します.</p>
+<p>項の順序が変わる操作もあります. <code>toList</code> は同じ基底かつ同じ <code>Hat</code> または <code>Not</code> の項を加えた順に返します. <code>map</code> も基底と <code>Hat</code> または <code>Not</code> の区別が変わらない項についてこの順序を保ちます. <code>vals</code> と <code>bases</code> はともに <code>toList</code> と同じ順序で返るので, そのまま <code>zip</code> して値と基底を対応づけられます.</p>
+<p>処理時間は, 選択される項が多い元帳の振替, 決算仕訳を作る <code>closingEntries</code>, 仕訳帳の <code>norm</code> で短くなりました. 0.7.0.1 との比較で時間が増えた操作もあります. 変更履歴の計測では, 摘要が 32 種ある仕訳帳の <code>bar</code> は基底数と項数に応じて 1.1〜2.6 倍の時間がかかりました. 4 つの基底に分かれた 1,000 項または 10,000 項から <code>sigma</code> や <code>fromList</code> で代数を作る処理は約 1.3 倍でした. <a href="https://hackage.haskell.org/package/exchangealgebra-0.8.0.0/changelog">0.8.0.0 の変更履歴</a>に他の変更と操作ごとの計測結果を載せています.</p>
+<h1 id="からの移行">0.7 からの移行</h1>
+<p>行列による分析, CSV 出力, 取引ネットワーク, 最適化を使うコンポーネントには <code>exchangealgebra-simulation</code> を依存に加えます. <code>ExchangeAlgebra.Simulation.Analysis</code>, <code>ExchangeAlgebra.Simulation.Output</code>, <code>ExchangeAlgebra.Simulation.Network</code> 系, <code>ExchangeAlgebra.Simulation.Optimize</code> 系の既存の import 名はそのまま使えます. 削除した名前からは次のように移行します.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>0.7 までのモジュール</th>
+<th>0.8 で使うモジュール</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>ExchangeAlgebra.Simulate</code> と <code>Engine</code>, <code>Lite</code></td>
+<td><code>ExchangeAlgebra.Simulation.Model</code> と <code>ExchangeAlgebra.Simulation.Eval</code> でモデルを書き直します.</td>
+</tr>
+<tr class="even">
+<td><code>ExchangeAlgebra.Simulate</code> 配下の <code>Policy</code>, <code>Random</code>, <code>Spill</code></td>
+<td>履歴の保持は <code>ExchangeAlgebra.Simulation.Ledger</code>, 名前付きの乱数は <code>ExchangeAlgebra.Simulation.Random</code>, 履歴の退避と復元は <code>ExchangeAlgebra.Simulation.Spill</code> を使います.</td>
+</tr>
+<tr class="odd">
+<td><code>ExchangeAlgebra.Simulate.Analysis</code></td>
+<td><code>ExchangeAlgebra.Simulation.Analysis</code></td>
+</tr>
+<tr class="even">
+<td><code>ExchangeAlgebra.Simulate.Network</code></td>
+<td><code>ExchangeAlgebra.Simulation.Network</code></td>
+</tr>
+<tr class="odd">
+<td><code>ExchangeAlgebra.Optimize</code> とその <code>Annealing</code>, <code>GA</code></td>
+<td>import の接頭辞を <code>ExchangeAlgebra.Simulation.Optimize</code> に変えます.</td>
+</tr>
+<tr class="even">
+<td><code>ExchangeAlgebra.Render.Simulation</code></td>
+<td><code>ExchangeAlgebra.Simulation.Output</code></td>
+</tr>
+<tr class="odd">
+<td><code>ExchangeAlgebra.Simulate.Visualize</code></td>
+<td>CSV を出力し, Python で描画します. ビルド設定から <code>visualize</code> フラグを外します.</td>
+</tr>
+</tbody>
+</table>
+<p>旧 <code>Spill</code> が書き出したファイルは, 書き出しに使った版で読みます. <code>writeFuncResults</code> と <code>writeFuncResultsWithContext</code> では, 期間の両端を組にして渡していた引数を, 時刻列の整形関数と, 出力順に並べた期のリストの 2 引数に置き換えます.</p>
+<p><code>toList</code> や <code>map</code> が返す同一基底・同一サイド内の逆順を補うために入れた <code>reverse</code> は外します. <code>vals</code> と <code>bases</code> を組み合わせる前に並べ替えていた箇所も見直し, 同一基底・同一サイドに複数の項がある CSV の期待行を更新します. <a href="https://github.com/yakagika/ExchangeAlgebra/tree/v0.8.0.0#migrating-to-08">0.8 への移行ガイド</a>に import と CSV 出力の変更手順があります.</p>
+<p><a href="https://yakagika.github.io/ExchangeAlgebra/">利用者向けマニュアル</a>は 2026-12-23 に英語版と日本語版を 0.8.0.0 の内容へ更新しました. シミュレーションはマニュアルの対象外です. 同日に <code>exchangealgebra-einvoice</code> 0.1.0.0 の Hackage メタデータを改訂し, 本体への依存範囲を <code>&gt;=0.7 &amp;&amp; &lt;0.9</code> に広げました. 版とソースコードは同じままで, 本体の 0.8 と組み合わせられます.</p>]]></description>
+    <pubDate>Wed, 23 Dec 2026 00:00:00 UT</pubDate>
+    <guid>/posts/2026-12-23-exchangealgebra-0-8-0-0.html</guid>
+    
+    <dc:creator>yakagika</dc:creator>
+</item>
+<item>
     <title>exchangealgebra の manual を公開しました</title>
     <link>/posts/2026-11-24-exchangealgebra-manual.html</link>
-    <description><![CDATA[<p>Haskell ライブラリ <a href="https://hackage.haskell.org/package/exchangealgebra"><code>exchangealgebra</code></a> の利用者向けの manual を公開しました.</p>
+    <description><![CDATA[<div class="note">
+<p><strong>追記 (2026-12-23).</strong> manual は 0.8.0.0 の内容に更新しました. この版の変更点は<a href="2026-12-23-exchangealgebra-0-8-0-0.html">exchangealgebra 0.8.0.0 と exchangealgebra-simulation 0.1.0.0 を公開しました</a>に書きました.</p>
+</div>
+<p>Haskell ライブラリ <a href="https://hackage.haskell.org/package/exchangealgebra"><code>exchangealgebra</code></a> の利用者向けの manual を公開しました.</p>
 <ul>
 <li>URL: <a href="https://yakagika.github.io/ExchangeAlgebra/" class="uri">https://yakagika.github.io/ExchangeAlgebra/</a></li>
 <li>言語: 英語版と和訳があり, 頁の右上で切り替えられます.</li>
@@ -29,7 +163,10 @@
 <item>
     <title>exchangealgebra 0.5.0.0 と 0.4 系からの変更点</title>
     <link>/posts/2026-09-04-exchangealgebra-0-5-0-0.html</link>
-    <description><![CDATA[<h1 id="はじめに">はじめに</h1>
+    <description><![CDATA[<div class="note">
+<p><strong>追記 (2026-12-23).</strong> この記事は 0.5.0.0 の時点の内容です. 0.8.0.0 では <code>ExchangeAlgebra.Simulate</code> 系のモジュールと <code>visualize</code> フラグが無くなり, シミュレーションの機能は別の package に移りました. 現在の版への移行は<a href="2026-12-23-exchangealgebra-0-8-0-0.html">exchangealgebra 0.8.0.0 と exchangealgebra-simulation 0.1.0.0 を公開しました</a>を見てください.</p>
+</div>
+<h1 id="はじめに">はじめに</h1>
 <p>Haskell ライブラリ <a href="https://hackage.haskell.org/package/exchangealgebra"><code>exchangealgebra</code></a> の 0.5.0.0 を 2026-09-04 に Hackage へ公開しました. <a href="2026-05-26-exchangealgebra-on-hackage.html">前回の記事</a>で告知した 0.4.0.0 (2026-05-18) から約 3 か月ぶりの major 版で, その間に minor の 0.4.1.0 と patch の 0.4.1.1, 0.4.1.2 を出しています. 破壊的変更は 1 つの major に集約する方針を採っているので, 0.5.0.0 には 3 か月分の API 変更がまとめて入っています. 本記事はライブラリ API の差分を 0.4 系の利用者向けに整理します (同梱 examples の監査評価ツール群の変更は扱いません). 代数構造そのもののチュートリアルは前回の予告どおり関連論文の正式公表後に別記事とします.</p>
 <ul>
 <li>Hackage: <a href="https://hackage.haskell.org/package/exchangealgebra-0.5.0.0" class="uri">https://hackage.haskell.org/package/exchangealgebra-0.5.0.0</a></li>
@@ -170,7 +307,10 @@
 <item>
     <title>exchangealgebra を Hackage に登録</title>
     <link>/posts/2026-05-26-exchangealgebra-on-hackage.html</link>
-    <description><![CDATA[<h1 id="はじめに">はじめに</h1>
+    <description><![CDATA[<div class="note">
+<p><strong>追記 (2026-12-23).</strong> この記事は 0.4.0.0 の時点の内容です. その後の版で, モジュールの構成, シミュレーションと描画の機能, 依存の設定が変わりました. 現在の版の使い方は<a href="2026-12-23-exchangealgebra-0-8-0-0.html">exchangealgebra 0.8.0.0 と exchangealgebra-simulation 0.1.0.0 を公開しました</a>を見てください.</p>
+</div>
+<h1 id="はじめに">はじめに</h1>
 <p>自作の Haskell ライブラリ <a href="https://hackage.haskell.org/package/exchangealgebra"><code>exchangealgebra</code></a> を Hackage に登録しました. この投稿はその告知のみで, チュートリアル的な使い方は関連論文を正式公表してから別記事として書く予定です.</p>
 <p>ソースコードと README は GitHub にあります.</p>
 <ul>

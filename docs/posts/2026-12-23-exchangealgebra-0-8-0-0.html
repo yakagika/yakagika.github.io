@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light">
+
+    <!-- 配色: 既定は Light. OS の配色設定 (prefers-color-scheme) には追従しない.
+         localStorage['theme'] に手動選択 (ヘッダの Light/Dark トグル) があれば
+         そちらを使う. 描画前に <html> へ .dark を付けるため <head> の早い位置で
+         同期実行する (FOUC 回避). CSS 側は html.dark で暗色トークンを定義している. -->
+    <script>
+      (function () {
+        function stored() {
+          var t = null;
+          try { t = localStorage.getItem('theme'); } catch (e) {}
+          return (t === 'dark' || t === 'light') ? t : null;
+        }
+        function current() { return stored() || 'light'; }
+
+        function paint(mode) {
+          document.documentElement.classList.toggle('dark', mode === 'dark');
+          var btns = document.querySelectorAll('.theme-toggle button');
+          for (var i = 0; i < btns.length; i++) {
+            btns[i].setAttribute('aria-pressed',
+              btns[i].getAttribute('data-theme') === mode ? 'true' : 'false');
+          }
+        }
+
+        paint(current());
+
+        window.__setTheme = function (mode) {
+          try { localStorage.setItem('theme', mode); } catch (e) {}
+          paint(mode);
+        };
+
+        document.addEventListener('DOMContentLoaded', function () {
+          paint(current());  // ボタンの aria-pressed を初期同期
+          document.querySelectorAll('.theme-toggle button').forEach(function (b) {
+            b.addEventListener('click', function () {
+              window.__setTheme(b.getAttribute('data-theme'));
+            });
+          });
+        });
+      })();
+    </script>
+    <title>exchangealgebra 0.8.0.0 と exchangealgebra-simulation 0.1.0.0 を公開しました | yakagika</title>
+
+    <!-- Stylesheets. -->
+    <link rel="stylesheet" type="text/css" href="../style.css?v=9b2a6f40a9">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- M PLUS 1 Code: 和文も等幅. 本文もコードも同一書体で組む.
+         未収録の稀な字だけ Noto Sans JP へ落ちる (base.css の --font-mono). -->
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+1+Code:wght@400;500;700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+    <!-- RSS. -->
+    <link rel="alternate" type="application/rss+xml" title="yakagika" href="https://yakagika.github.io/rss.xml">
+
+    <!-- Metadata. -->
+
+    <meta name="keywords" content="yakagika Haskell ExchangeAlgebra">
+    <meta name="description" content="交換代数を扱う Haskell ライブラリ exchangealgebra の 0.8.0.0 を公開し, シミュレーション機能を別 package に分けました. 生産モデルの実行例と 0.7 からの移行手順を紹介します.">
+    
+
+    
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.0/dist/katex.min.css" integrity="sha384-Xi8rHCmBmhbuyyhbI88391ZKP2dmfnOl4rT9ZfRI7mLTdk1wblIUnrIq35nqwEvC" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.0/dist/katex.min.js" integrity="sha384-X/XCfMm41VSsqRNQgDerQczD69XqmjOOOwYQvr/uuC+j4OPoNhVgjdGFwhvN02Ja" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.0/dist/contrib/auto-render.min.js" integrity="sha384-+XBljXPPiv+OzfbB3cVmLHf4hdUFHlWNZN5spNQ7rmHTXpd7WvJum6fIACpNNfIR" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
+    
+
+    <!-- favicon と apple-touch-icon. 元は scripts/ogp/icon.svg (作り直しは scripts/ogp/render-icon.sh). -->
+    <link rel="icon" href="../favicon.ico" sizes="48x48 32x32 16x16" />
+    <link rel="apple-touch-icon" href="../images/apple-touch-icon.png" />
+    <!-- OGP と Twitter Card: URL を共有したときのリンクのカード. タイトル, 要約, 固定の画像を出す.
+         X は summary_large_image のカードにタイトルと要約を出さないので, summary (小さな正方形の画像) にする.
+         画像はサイト共通の 1 枚 (images/ogp-square.png). 元は scripts/ogp/icon.svg で, favicon と同じ図柄. -->
+    <meta property="og:site_name" content="yakagika" />
+    <meta property="og:locale" content="ja_JP" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="exchangealgebra 0.8.0.0 と exchangealgebra-simulation 0.1.0.0 を公開しました" />
+    <meta property="og:url" content="https://yakagika.github.io/posts/2026-12-23-exchangealgebra-0-8-0-0.html" />
+    <meta property="og:image" content="https://yakagika.github.io/images/ogp-square.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="1200" />
+    <meta property="og:image:alt" content="yakagika" />
+    <meta name="twitter:card" content="summary" />
+    <!-- 構造化データ (JSON-LD). 中身は src/StructuredData.hs が作る. noindex のページには出さない. -->
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","author":{"@id":"https://yakagika.github.io/#person"},"dateModified":"2026-12-23","datePublished":"2026-12-23","description":"交換代数を扱う Haskell ライブラリ exchangealgebra の 0.8.0.0 を公開し, シミュレーション機能を別 package に分けました. 生産モデルの実行例と 0.7 からの移行手順を紹介します.","headline":"exchangealgebra 0.8.0.0 と exchangealgebra-simulation 0.1.0.0 を公開しました","image":"https://yakagika.github.io/images/ogp-square.png","inLanguage":"ja","keywords":["haskell","hackage","exchangealgebra","accounting","simulation","release"],"url":"https://yakagika.github.io/posts/2026-12-23-exchangealgebra-0-8-0-0.html"}</script>
+    
+      <meta property="og:description" content="交換代数を扱う Haskell ライブラリ exchangealgebra の 0.8.0.0 を公開し, シミュレーション機能を別 package に分けました. 生産モデルの実行例と 0.7 からの移行手順を紹介します." />
+    
+  </head>
+
+  <body>
+
+    <!-- ハンバーガーメニューのボタン（小画面時に表示） -->
+     <!-- ヘッダーを上部に固定し、その中にハンバーガーを配置 -->
+    <header class="site-header">
+      <div class="site-title">
+        <a href="../" class="site-brand" aria-label="Home">
+          <span class="site-mark" aria-hidden="true">▮</span>
+          <span class="site-word">yakagika</span>
+        </a>
+      </div>
+      <div class="header-right">
+        <div class="theme-toggle" role="group" aria-label="配色">
+          <button type="button" data-theme="light" aria-pressed="true">Light</button>
+          <button type="button" data-theme="dark" aria-pressed="false">Dark</button>
+        </div>
+        <div class="hamburger" onclick="toggleMenu()" aria-label="メニュー" aria-expanded="false" role="button" tabindex="0">☰</div>
+      </div>
+    </header>
+
+    <!-- メニュー展開時のオーバーレイ -->
+    <div id="menu-overlay" class="menu-overlay" onclick="toggleMenu()"></div>
+
+    <!-- ナビゲーションに drawer-menu クラスを付与 -->
+    <nav id="navigation" class="drawer-menu" aria-label="サイトナビゲーション">
+      <h2>Contents</h2>
+      <a href="../">Home</a>
+      <a href="../posts.html">Blog</a>
+      <a href="../lectures.html">Lecture</a>
+      <a href="../research.html">Research</a>
+      <a href="../lectures/seminar.html">Seminar</a>
+      <a href="../contact.html">Contact</a>
+      <!-- <a href="/cv.html">CV</a> -->
+
+      <h2>Links</h2>
+      <a href="http://github.com/yakagika" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://researchmap.jp/k-akagi" target="_blank" rel="noopener">researchmap</a>
+
+      
+      
+      <div id="lecture-toc" data-mode="single">
+        <h2>Index</h2>
+        <!-- The TOC will be generated here by JavaScript -->
+      </div>
+      
+    </nav>
+
+    <div id="content">
+    <article>
+<header class="article-header">
+    <span class="category-badge">Research</span>
+    <h1 class="article-title">exchangealgebra 0.8.0.0 と exchangealgebra-simulation 0.1.0.0 を公開しました</h1>
+    <p class="article-description">交換代数を扱う Haskell ライブラリ exchangealgebra の 0.8.0.0 を公開し, シミュレーション機能を別 package に分けました. 生産モデルの実行例と 0.7 からの移行手順を紹介します.</p>
+    <div class="article-meta">
+        <span class="meta-item">公開: 2026-12-23</span>
+        <span class="meta-item">更新: 2026-12-23</span>
+    </div>
+    <div class="tag-chips"><a href="../tags/haskell.html">haskell</a><a href="../tags/hackage.html">hackage</a><a href="../tags/exchangealgebra.html">exchangealgebra</a><a href="../tags/accounting.html">accounting</a><a href="../tags/simulation.html">simulation</a><a href="../tags/release.html">release</a></div>
+</header>
+
+<p>2026-12-22 に <a href="https://hackage.haskell.org/package/exchangealgebra-0.8.0.0">exchangealgebra 0.8.0.0</a> と <a href="https://hackage.haskell.org/package/exchangealgebra-simulation-0.1.0.0">exchangealgebra-simulation 0.1.0.0</a> を Hackage に公開しました. 仕訳や振替を交換代数で扱う本体からシミュレーション機能を分け, モデルの記述と実行を担う package を新設しました. <a href="https://github.com/yakagika/ExchangeAlgebra/releases/tag/v0.8.0.0">GitHub Release</a>も公開しています.</p>
+<h2 id="仕訳帳を使ったシミュレーション">仕訳帳を使ったシミュレーション</h2>
+<p><code>exchangealgebra-simulation</code> では, エージェントが各期に行う取引や生産を, 仕訳帳に記録するモデルを書けます. モデルは 1 期の処理を複数の段階に分け, 各段階を <strong>イベント</strong> (モデルが定義する型の値) で識別します. 実行時には期ごとに段階を順に処理し, 各記録に期とイベントを付けます.</p>
+<p>簿記の仕訳は <strong>会計の仕訳帳</strong> に記録します. 未履行の注文など, モデルが簿記の外で追跡する数量は <strong>契約の仕訳帳</strong> に記録します. 実行時に借方と貸方の合計が一致するかは検査しません. 一致を要件とするモデルでは, 期末など, 貸借が一致すべき時点をテストします.</p>
+<p>価格を固定して部門間の投入と産出を扱う産業連関モデルのテンプレートと, 取引ネットワークや投入係数を組み立てる部品が入っています. 最適化には, 焼きなまし法と実数値遺伝的アルゴリズムを使えます.</p>
+<h2 id="期の生産モデルを実行する">2 期の生産モデルを実行する</h2>
+<p>原材料 4 単位から始め, 2 期にわたって毎期 2 単位の原材料を製品に変える例です. <code>Event</code> 型の値 <code>Produce</code> が生産の段階を表し, <code>stageOf</code> がその段階の記録を定義します. 数量はどちらも非負で, 原材料の減少を <code>Hat</code>, 製品の増加を <code>Not</code> で表します.</p>
+<p>Stack では resolver を <code>lts-24.65</code> (GHC 9.10) にし, <code>extra-deps</code> に <code>exchangealgebra-0.8.0.0</code> と <code>exchangealgebra-simulation-0.1.0.0</code> を追加します. 例を実行するコンポーネントの <code>dependencies</code> には <code>exchangealgebra</code>, <code>exchangealgebra-simulation</code>, <code>base</code>, <code>binary</code>, <code>containers</code>, <code>deepseq</code>, <code>hashable</code> を指定します. <a href="https://github.com/yakagika/ExchangeAlgebra/tree/v0.8.0.0/exchangealgebra-simulation#run-a-production-stage">シミュレーション package の使用例</a>に設定例があります.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode haskell"><code class="sourceCode haskell"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ot">{-# LANGUAGE DeriveAnyClass #-}</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ot">{-# LANGUAGE DeriveGeneric #-}</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ot">{-# LANGUAGE DerivingStrategies #-}</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ot">{-# LANGUAGE OverloadedStrings #-}</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="ot">{-# LANGUAGE TypeApplications #-}</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="ot">{-# LANGUAGE TypeFamilies #-}</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">Control.DeepSeq</span> (<span class="dt">NFData</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">Data.Binary</span> (<span class="dt">Binary</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">Data.Hashable</span> (<span class="dt">Hashable</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="kw">qualified</span> <span class="dt">Data.Map.Strict</span> <span class="kw">as</span> <span class="dt">Map</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">GHC.Generics</span> (<span class="dt">Generic</span>)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">ExchangeAlgebra.Accounting.Account</span> (<span class="dt">AccountTitles</span>(<span class="dt">Products</span>, <span class="dt">RawMaterials</span>))</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">ExchangeAlgebra.Algebra.Base</span> (<span class="dt">CountUnit</span>(<span class="dt">Amount</span>))</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">ExchangeAlgebra.Simulation.Context</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>  (<span class="dt">Side</span>(<span class="op">..</span>), <span class="dt">Sided</span>((<span class="op">:&lt;</span>)), atStart, balance, post, stage, (<span class="op">.+</span>), (<span class="op">.@</span>))</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">ExchangeAlgebra.Simulation.Eval</span> (<span class="dt">Run</span>(..), <span class="dt">Setup</span>(..))</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">ExchangeAlgebra.Simulation.Model</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>  (<span class="dt">ModelSig</span>(<span class="op">..</span>), <span class="dt">Obs</span>(<span class="op">..</span>), <span class="dt">Report</span>(<span class="op">..</span>), <span class="dt">When</span>(<span class="dt">TermEnd</span>), observeAgents, runModel)</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">ExchangeAlgebra.Simulation.Template.Vocabulary.Axes</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>  (<span class="dt">AccountBase</span>, <span class="dt">AccountKey</span>, <span class="dt">Good</span>(<span class="op">..</span>), <span class="dt">Owner</span>(<span class="op">..</span>), <span class="dt">SectorId</span>(<span class="op">..</span>))</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="dt">ExchangeAlgebra.Simulation.Types</span> (mkTerm, unTerm)</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="kw">data</span> <span class="dt">Factory</span></span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="kw">data</span> <span class="dt">Event</span> <span class="ot">=</span> <span class="dt">Produce</span></span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>  <span class="kw">deriving</span> stock (<span class="dt">Bounded</span>, <span class="dt">Enum</span>, <span class="dt">Eq</span>, <span class="dt">Generic</span>, <span class="dt">Ord</span>, <span class="dt">Show</span>)</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>  <span class="kw">deriving</span> anyclass (<span class="dt">Binary</span>, <span class="dt">Hashable</span>, <span class="dt">NFData</span>)</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>products,<span class="ot"> materials ::</span> <span class="dt">AccountKey</span></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>products  <span class="ot">=</span> (<span class="dt">Products</span>,     <span class="dt">Good</span> <span class="dv">1</span>, <span class="dt">Owner</span> <span class="dv">1</span>, <span class="dt">Amount</span>)</span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>materials <span class="ot">=</span> (<span class="dt">RawMaterials</span>, <span class="dt">Good</span> <span class="dv">1</span>, <span class="dt">Owner</span> <span class="dv">1</span>, <span class="dt">Amount</span>)</span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a><span class="kw">instance</span> <span class="dt">ModelSig</span> <span class="dt">Factory</span> <span class="kw">where</span></span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>  <span class="kw">type</span> <span class="dt">EventT</span> <span class="dt">Factory</span> <span class="ot">=</span> <span class="dt">Event</span></span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>  <span class="kw">type</span> <span class="dt">KeyT</span>   <span class="dt">Factory</span> <span class="ot">=</span> <span class="dt">SectorId</span></span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>  <span class="kw">type</span> <span class="dt">BaseT</span>  <span class="dt">Factory</span> <span class="ot">=</span> <span class="dt">AccountBase</span></span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>  stageOf _ <span class="dt">Produce</span> <span class="ot">=</span> stage <span class="op">$</span> post <span class="op">$</span></span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>    <span class="dv">2</span> <span class="op">.@</span> <span class="dt">Not</span> <span class="op">:&lt;</span> products <span class="op">.+</span></span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>    <span class="dv">2</span> <span class="op">.@</span> <span class="dt">Hat</span> <span class="op">:&lt;</span> materials</span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a><span class="ot">opening ::</span> <span class="dt">Setup</span> <span class="dt">Factory</span></span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>opening <span class="ot">=</span> <span class="dt">Setup</span></span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>  { setupParams    <span class="ot">=</span> ()</span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>  , setupAgents    <span class="ot">=</span> Map.singleton (<span class="dt">SectorId</span> <span class="dv">1</span>) ()</span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>  , setupShared    <span class="ot">=</span> ()</span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>  , setupAccounts  <span class="ot">=</span> atStart [<span class="dv">4</span> <span class="op">.@</span> <span class="dt">Not</span> <span class="op">:&lt;</span> materials]</span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>  , setupContracts <span class="ot">=</span> atStart []</span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a><span class="ot">main ::</span> <span class="dt">IO</span> ()</span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a>main <span class="ot">=</span> <span class="kw">do</span></span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a>  first <span class="ot">&lt;-</span> <span class="fu">either</span> (<span class="fu">fail</span> <span class="op">.</span> <span class="fu">show</span>) <span class="fu">pure</span> (mkTerm <span class="dv">1</span>)</span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a>  lastTerm <span class="ot">&lt;-</span> <span class="fu">either</span> (<span class="fu">fail</span> <span class="op">.</span> <span class="fu">show</span>) <span class="fu">pure</span> (mkTerm <span class="dv">2</span>)</span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a>  <span class="kw">let</span> run <span class="ot">=</span> <span class="dt">Run</span> (first, lastTerm) <span class="dv">42</span></span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a>      stock <span class="ot">=</span> observeAgents <span class="dt">TermEnd</span> <span class="st">&quot;products&quot;</span> <span class="op">$</span> \_ _ book <span class="ot">-&gt;</span></span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a>        balance book products</span>
+<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a>  report <span class="ot">&lt;-</span> <span class="fu">either</span> (<span class="fu">fail</span> <span class="op">.</span> <span class="fu">show</span>) <span class="fu">pure</span> (runModel <span class="op">@</span><span class="dt">Factory</span> opening run stock)</span>
+<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mapM_</span> (\row <span class="ot">-&gt;</span> <span class="fu">print</span> (unTerm (obsTerm row), obsValue row)) (reportRows report)</span></code></pre></div>
+<p><code>opening</code> で原材料の期首数量を設定し, <code>runModel</code> に実行期間と観測方法を渡します. <code>observeAgents</code> に指定した <code>TermEnd</code> は観測の時点で, 各期末に会計の仕訳帳から製品の残高を読み取ります. プロジェクトのルートで <code>stack build</code> を実行し, 保存したプログラムを <code>stack runghc</code> に渡すと, (期, 期末の製品残高) が 1 行ずつ出ます.</p>
+<pre class="text"><code>(1,2.0)
+(2,4.0)</code></pre>
+<h2 id="exchangealgebra-0.8.0.0-の-api-と性能">exchangealgebra 0.8.0.0 の API と性能</h2>
+<p>本体には <code>ExchangeAlgebra.Algebra.Stream</code> と <code>ExchangeAlgebra.Journal.Stream</code> を加えました. <code>sigma</code> と同じ入力と生成関数を渡し, 合計, 残高, 元の項のうち必要なものを 1 回の走査で取得できます.</p>
+<p><code>ExBaseClass</code> の <code>getAccountTitle</code> と <code>setAccountTitle</code> に既定の実装を加えました. <code>AccountTitles</code> 型のフィールドを直接 1 つ持つタプルや <code>Generic</code> なレコードでは, 空のインスタンス宣言で既定の実装を使えます. 勘定科目には, 費用科目の <strong>棚卸資産廃棄損</strong> (<code>LossOnAbandonmentOfInventories</code>) を <code>AccountTitles</code> と <code>JcciTitles</code> に追加しました. 取り込み時には「商品廃棄損」と「原材料廃棄損」も同じ科目に解決します.</p>
+<p>項の順序が変わる操作もあります. <code>toList</code> は同じ基底かつ同じ <code>Hat</code> または <code>Not</code> の項を加えた順に返します. <code>map</code> も基底と <code>Hat</code> または <code>Not</code> の区別が変わらない項についてこの順序を保ちます. <code>vals</code> と <code>bases</code> はともに <code>toList</code> と同じ順序で返るので, そのまま <code>zip</code> して値と基底を対応づけられます.</p>
+<p>処理時間は, 選択される項が多い元帳の振替, 決算仕訳を作る <code>closingEntries</code>, 仕訳帳の <code>norm</code> で短くなりました. 0.7.0.1 との比較で時間が増えた操作もあります. 変更履歴の計測では, 摘要が 32 種ある仕訳帳の <code>bar</code> は基底数と項数に応じて 1.1〜2.6 倍の時間がかかりました. 4 つの基底に分かれた 1,000 項または 10,000 項から <code>sigma</code> や <code>fromList</code> で代数を作る処理は約 1.3 倍でした. <a href="https://hackage.haskell.org/package/exchangealgebra-0.8.0.0/changelog">0.8.0.0 の変更履歴</a>に他の変更と操作ごとの計測結果を載せています.</p>
+<h2 id="からの移行">0.7 からの移行</h2>
+<p>行列による分析, CSV 出力, 取引ネットワーク, 最適化を使うコンポーネントには <code>exchangealgebra-simulation</code> を依存に加えます. <code>ExchangeAlgebra.Simulation.Analysis</code>, <code>ExchangeAlgebra.Simulation.Output</code>, <code>ExchangeAlgebra.Simulation.Network</code> 系, <code>ExchangeAlgebra.Simulation.Optimize</code> 系の既存の import 名はそのまま使えます. 削除した名前からは次のように移行します.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>0.7 までのモジュール</th>
+<th>0.8 で使うモジュール</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>ExchangeAlgebra.Simulate</code> と <code>Engine</code>, <code>Lite</code></td>
+<td><code>ExchangeAlgebra.Simulation.Model</code> と <code>ExchangeAlgebra.Simulation.Eval</code> でモデルを書き直します.</td>
+</tr>
+<tr class="even">
+<td><code>ExchangeAlgebra.Simulate</code> 配下の <code>Policy</code>, <code>Random</code>, <code>Spill</code></td>
+<td>履歴の保持は <code>ExchangeAlgebra.Simulation.Ledger</code>, 名前付きの乱数は <code>ExchangeAlgebra.Simulation.Random</code>, 履歴の退避と復元は <code>ExchangeAlgebra.Simulation.Spill</code> を使います.</td>
+</tr>
+<tr class="odd">
+<td><code>ExchangeAlgebra.Simulate.Analysis</code></td>
+<td><code>ExchangeAlgebra.Simulation.Analysis</code></td>
+</tr>
+<tr class="even">
+<td><code>ExchangeAlgebra.Simulate.Network</code></td>
+<td><code>ExchangeAlgebra.Simulation.Network</code></td>
+</tr>
+<tr class="odd">
+<td><code>ExchangeAlgebra.Optimize</code> とその <code>Annealing</code>, <code>GA</code></td>
+<td>import の接頭辞を <code>ExchangeAlgebra.Simulation.Optimize</code> に変えます.</td>
+</tr>
+<tr class="even">
+<td><code>ExchangeAlgebra.Render.Simulation</code></td>
+<td><code>ExchangeAlgebra.Simulation.Output</code></td>
+</tr>
+<tr class="odd">
+<td><code>ExchangeAlgebra.Simulate.Visualize</code></td>
+<td>CSV を出力し, Python で描画します. ビルド設定から <code>visualize</code> フラグを外します.</td>
+</tr>
+</tbody>
+</table>
+<p>旧 <code>Spill</code> が書き出したファイルは, 書き出しに使った版で読みます. <code>writeFuncResults</code> と <code>writeFuncResultsWithContext</code> では, 期間の両端を組にして渡していた引数を, 時刻列の整形関数と, 出力順に並べた期のリストの 2 引数に置き換えます.</p>
+<p><code>toList</code> や <code>map</code> が返す同一基底・同一サイド内の逆順を補うために入れた <code>reverse</code> は外します. <code>vals</code> と <code>bases</code> を組み合わせる前に並べ替えていた箇所も見直し, 同一基底・同一サイドに複数の項がある CSV の期待行を更新します. <a href="https://github.com/yakagika/ExchangeAlgebra/tree/v0.8.0.0#migrating-to-08">0.8 への移行ガイド</a>に import と CSV 出力の変更手順があります.</p>
+<p><a href="https://yakagika.github.io/ExchangeAlgebra/">利用者向けマニュアル</a>は 2026-12-23 に英語版と日本語版を 0.8.0.0 の内容へ更新しました. シミュレーションはマニュアルの対象外です. 同日に <code>exchangealgebra-einvoice</code> 0.1.0.0 の Hackage メタデータを改訂し, 本体への依存範囲を <code>&gt;=0.7 &amp;&amp; &lt;0.9</code> に広げました. 版とソースコードは同じままで, 本体の 0.8 と組み合わせられます.</p>
+</article>
+
+
+    <div style="clear: both"></div>
+
+    <div id="footer">
+        <nav class="footer-nav" aria-label="フッターナビゲーション">
+            <a href="../">Home</a>
+            <a href="../posts.html">Blog</a>
+            <a href="../lectures.html">Lecture</a>
+            <a href="../research.html">Research</a>
+            <a href="../rss.xml">RSS</a>
+            <a href="https://researchmap.jp/k-akagi" target="_blank" rel="noopener">researchmap</a>
+        </nav>
+        <p class="footer-copy">&copy; yakagika &middot; Site generated by
+            <a href="http://jaspervdj.be/hakyll">Hakyll</a>.</p>
+    </div>
+</div>
+
+
+    <button id="back-to-top" class="back-to-top" type="button" aria-label="ページ先頭へ戻る" title="先頭へ戻る">↑</button>
+
+    <!-- GUID -->
+    <div style="display: none">ce0f13b2-4a83-4c1c-b2b9-b6d18f4ee6d2</div>
+
+
+
+
+    <!-- JavaScript TOC generator (only runs on lecture pages) -->
+    <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      var path = window.location.pathname;
+      var navLinks = document.querySelectorAll('.drawer-menu > a');
+      navLinks.forEach(function(link) {
+        var href = link.getAttribute('href');
+        if (href === path || (href === '/' && path === '/index.html')) {
+          link.classList.add('active');
+        }
+      });
+    });
+    </script>
+    <!-- 外部リンクを別タブで開く -->
+    <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      document.querySelectorAll('a[href]').forEach(function(link) {
+        var href = link.getAttribute('href');
+        if (!href) return;
+        if (href.charAt(0) === '#') return;
+        if (/^(mailto:|tel:|javascript:)/i.test(href)) return;
+        try {
+          var url = new URL(href, window.location.href);
+          if (url.host && url.host !== window.location.host) {
+            link.setAttribute('target', '_blank');
+            link.setAttribute('rel', 'noopener noreferrer');
+            link.classList.add('external-link');
+          }
+        } catch (e) { /* invalid URL — leave as-is */ }
+      });
+    });
+    </script>
+    <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      var tocContainer = document.getElementById('lecture-toc');
+      if (!tocContainer) return;
+
+      var mode = tocContainer.getAttribute('data-mode') || 'single';
+
+      // メインコンテンツから h2, h3, h4 を抽出して階層ULを返す
+      function buildHeadingsList(content) {
+        var headings = content.querySelectorAll('h2, h3, h4');
+        if (headings.length === 0) return null;
+
+        var rootList = document.createElement('ul');
+        rootList.classList.add('toc-root');
+        var currentULs = [rootList, null, null];
+
+        headings.forEach(function(heading) {
+          if (heading.closest('li')) return;
+
+          var level;
+          switch (heading.tagName.toLowerCase()) {
+            case 'h2': level = 0; break;
+            case 'h3': level = 1; break;
+            case 'h4': level = 2; break;
+            default: return;
+          }
+
+          var parentUL = null;
+          for (var i = level; i >= 0; i--) {
+            if (currentULs[i]) { parentUL = currentULs[i]; break; }
+          }
+          if (!parentUL) parentUL = rootList;
+
+          var li = document.createElement('li');
+          li.classList.add('toc-item', 'toc-level-' + (level + 1));
+
+          var row = document.createElement('div');
+          row.classList.add('toc-row');
+
+          var toggle = document.createElement('span');
+          toggle.classList.add('toc-toggle');
+          toggle.textContent = '▾';
+
+          var anchor = document.createElement('a');
+          // Pandoc は `::: note` + 見出し の組み合わせを <section id="..." class="note">
+          // 内の <hN> として出力するため, 見出し自身に id が無い場合は
+          // 親 section の id を辿る.
+          var anchorId = heading.id;
+          if (!anchorId) {
+            var parentSection = heading.closest('section[id]');
+            if (parentSection) anchorId = parentSection.id;
+          }
+          anchor.href = '#' + anchorId;
+          anchor.textContent = heading.textContent;
+
+          row.appendChild(toggle);
+          row.appendChild(anchor);
+          li.appendChild(row);
+          parentUL.appendChild(li);
+
+          var childUL = document.createElement('ul');
+          childUL.classList.add('toc-sublist');
+          li.appendChild(childUL);
+          currentULs[level + 1] = childUL;
+
+          for (var j = level + 2; j < currentULs.length; j++) {
+            currentULs[j] = null;
+          }
+
+          toggle.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            li.classList.toggle('collapsed');
+          });
+        });
+
+        rootList.querySelectorAll('li.toc-item').forEach(function(li) {
+          var sub = li.querySelector(':scope > ul.toc-sublist');
+          if (!sub || sub.children.length === 0) {
+            li.classList.add('no-children');
+            if (sub) sub.remove();
+          }
+        });
+
+        return rootList;
+      }
+
+      // シリーズ項目にトグルクリックのイベントを設定
+      function attachSeriesToggleEvents() {
+        tocContainer.querySelectorAll('.toc-series-item > .toc-row > .toc-toggle').forEach(function(toggle) {
+          toggle.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            toggle.closest('.toc-series-item').classList.toggle('collapsed');
+          });
+        });
+      }
+
+      var content = document.querySelector('article') || document.getElementById('content') || document.body;
+
+      if (mode === 'series') {
+        // シリーズモード: 全章リストは既にサーバーで描画済み
+        // 現在の章のみ見出しを展開
+        var currentLi = tocContainer.querySelector('.toc-series-item.current');
+        var allSeriesItems = tocContainer.querySelectorAll('.toc-series-item');
+
+        if (currentLi) {
+          var sublistContainer = currentLi.querySelector(':scope > ul.toc-sublist');
+          var headingsList = buildHeadingsList(content);
+          if (headingsList && sublistContainer) {
+            // buildHeadingsList の中身を sublistContainer に移す
+            while (headingsList.firstChild) {
+              sublistContainer.appendChild(headingsList.firstChild);
+            }
+          }
+        }
+
+        // 現在の章以外は折りたたむ
+        allSeriesItems.forEach(function(li) {
+          if (li !== currentLi) {
+            li.classList.add('collapsed');
+          }
+        });
+
+        // 子要素のない章 (現在の章で見出しがない場合、および他の章) のトグルは非表示
+        allSeriesItems.forEach(function(li) {
+          var sub = li.querySelector(':scope > ul.toc-sublist');
+          if (!sub || sub.children.length === 0) {
+            li.classList.add('no-children');
+          }
+        });
+
+        attachSeriesToggleEvents();
+      } else {
+        // 単一ページモード (post)
+        var headingsList = buildHeadingsList(content);
+        if (headingsList) {
+          tocContainer.appendChild(headingsList);
+        }
+      }
+
+      // ----------------------------------------
+      // スクロールスパイ: 表示中の見出しを TOC でハイライト
+      // ----------------------------------------
+      var headings = content.querySelectorAll('h2, h3, h4');
+      if (headings.length === 0 || typeof IntersectionObserver === 'undefined') return;
+
+      var idToTocItem = new Map();
+      headings.forEach(function(h) {
+        if (!h.id) return;
+        var link = tocContainer.querySelector('a[href="#' + CSS.escape(h.id) + '"]');
+        if (link) {
+          var li = link.closest('.toc-item') || link.closest('li');
+          if (li) idToTocItem.set(h.id, li);
+        }
+      });
+
+      var visible = new Set();
+      var lastActive = null;
+      var prefersReducedMotion = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var observer = new IntersectionObserver(function(entries) {
+        entries.forEach(function(e) {
+          if (e.isIntersecting) visible.add(e.target.id);
+          else visible.delete(e.target.id);
+        });
+
+        // ドキュメント順で最初に可視な見出しをアクティブに
+        var firstVisible = null;
+        for (var i = 0; i < headings.length; i++) {
+          if (visible.has(headings[i].id)) {
+            firstVisible = headings[i].id;
+            break;
+          }
+        }
+        if (!firstVisible) return;
+
+        var tocItem = idToTocItem.get(firstVisible);
+        if (!tocItem || tocItem === lastActive) return;
+
+        if (lastActive) lastActive.classList.remove('toc-active');
+        tocItem.classList.add('toc-active');
+        lastActive = tocItem;
+
+        // TOC を必要なときだけスクロール.
+        // scrollIntoView() は window を含む祖先もすべて (横方向にも) スクロールし,
+        // 本文が左右にずれる (issue #1). 目次のコンテナーの縦スクロールだけを動かす.
+        var row = tocItem.querySelector(':scope > .toc-row') ||
+                  tocItem.querySelector('a') || tocItem;
+        var cRect = tocContainer.getBoundingClientRect();
+        var rRect = row.getBoundingClientRect();
+        var delta = 0;
+        if (rRect.top < cRect.top) delta = rRect.top - cRect.top;
+        else if (rRect.bottom > cRect.bottom) delta = rRect.bottom - cRect.bottom;
+        if (delta !== 0) {
+          tocContainer.scrollBy({
+            top: delta,
+            behavior: prefersReducedMotion ? 'auto' : 'smooth'
+          });
+        }
+      }, {
+        // ヘッダー (60px) を除いた上部 〜 画面下から60% を判定領域とする
+        rootMargin: '-80px 0px -60% 0px',
+        threshold: 0
+      });
+
+      headings.forEach(function(h) { if (h.id) observer.observe(h); });
+    });
+    </script>
+     <script>
+  document.addEventListener("DOMContentLoaded", function() {
+    // すべての <pre><code> 要素を走査
+    const codeBlocks = document.querySelectorAll('pre code');
+    codeBlocks.forEach(function(codeBlock) {
+      // 親<pre>要素を取得 (配置は CSS の .copy-btn / pre 側で行う)
+      const pre = codeBlock.parentNode;
+
+      // コピーボタンを作成
+      const copyButton = document.createElement('button');
+      copyButton.type = 'button';
+      copyButton.className = 'copy-btn';
+      copyButton.textContent = 'Copy';
+
+      // クリックされたらクリップボードにコピー
+      copyButton.addEventListener('click', function() {
+        const codeText = codeBlock.innerText;
+        navigator.clipboard.writeText(codeText).then(function() {
+          copyButton.textContent = 'Copied!';
+          setTimeout(function() {
+            copyButton.textContent = 'Copy';
+          }, 2000);
+        }, function(err) {
+          console.error('Failed to copy: ', err);
+        });
+      });
+
+      // ボタンを <pre> の子要素として挿入
+      pre.appendChild(copyButton);
+    });
+  });
+  </script>
+  <script>
+    function toggleMenu() {
+      var nav = document.getElementById('navigation');
+      var overlay = document.getElementById('menu-overlay');
+      var hamburger = document.querySelector('.hamburger');
+      nav.classList.toggle('open');
+      overlay.classList.toggle('open');
+      var isOpen = nav.classList.contains('open');
+      hamburger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    }
+  </script>
+  <script>
+    // パスワード保護付き details (回答例用)
+    document.addEventListener("DOMContentLoaded", function () {
+      document.querySelectorAll('details.protected').forEach(function (det) {
+        var pass = det.getAttribute('data-pass') || '';
+        var summary = det.querySelector('summary');
+        if (!summary) return;
+
+        var gate = document.createElement('div');
+        gate.className = 'pass-gate';
+        gate.innerHTML =
+          '<label>合言葉: <input type="password" autocomplete="off" spellcheck="false"></label>' +
+          '<button type="button">解除</button>' +
+          '<span class="pass-error" hidden>合言葉が違います</span>';
+        summary.insertAdjacentElement('afterend', gate);
+
+        var input = gate.querySelector('input');
+        var button = gate.querySelector('button');
+        var errorMsg = gate.querySelector('.pass-error');
+
+        function tryUnlock() {
+          if (input.value === pass) {
+            det.classList.add('unlocked');
+            errorMsg.hidden = true;
+          } else {
+            errorMsg.hidden = false;
+            input.select();
+          }
+        }
+
+        button.addEventListener('click', tryUnlock);
+        input.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') { e.preventDefault(); tryUnlock(); }
+        });
+
+        det.addEventListener('toggle', function () {
+          if (det.open && !det.classList.contains('unlocked')) {
+            input.focus();
+          }
+        });
+      });
+    });
+  </script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      var mathElements = document.querySelectorAll('.math');
+      for (var i = 0; i < mathElements.length; i++) {
+        var texText = mathElements[i].firstChild
+        if (mathElements[i].tagName == "SPAN") {
+            try {
+              katex.render( texText.data
+                          , mathElements[i]
+                          , { displayMode: mathElements[i].classList.contains("display")
+                            , throwOnError: true
+                           }
+                          );
+            } catch (e) {
+              // 1 つの数式のエラーで残り全ての数式が生 TeX のまま残らないようにする
+              console.error('KaTeX render error:', e.message, texText.data);
+            }
+          }
+      }
+    });
+  </script>
+
+  <!-- 見出しアンカーリンク + Back to top -->
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      // 記事見出しに hover で現れる # パーマリンクを付与
+      document.querySelectorAll('article h2[id], article h3[id]').forEach(function (h) {
+        var a = document.createElement('a');
+        a.className = 'heading-anchor';
+        a.href = '#' + h.id;
+        a.setAttribute('aria-label', 'このセクションへのリンク');
+        a.textContent = '#';
+        h.appendChild(a);
+      });
+
+      // Back to top: スクロール量に応じて表示
+      var btt = document.getElementById('back-to-top');
+      if (btt) {
+        var onScroll = function () {
+          if (window.pageYOffset > 600) btt.classList.add('visible');
+          else btt.classList.remove('visible');
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+        btt.addEventListener('click', function () {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+
+      // 透過図の判定: 実際に透明ピクセルが多い図にだけ .figure-alpha を付ける
+      // (ダークモードで CSS が明色カードを敷く。不透明なスクショ等は対象外)
+      var checkAlpha = function (img) {
+        var w = img.naturalWidth, h = img.naturalHeight;
+        if (!w || !h) return;
+        try {
+          var s = Math.min(1, 100 / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * s)), ch = Math.max(1, Math.round(h * s));
+          var c = document.createElement('canvas');
+          c.width = cw; c.height = ch;
+          var ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, cw, ch);
+          var d = ctx.getImageData(0, 0, cw, ch).data;
+          var total = cw * ch, trans = 0;
+          for (var i = 3; i < d.length; i += 4) { if (d[i] < 250) trans++; }
+          if (trans / total > 0.10) img.classList.add('figure-alpha');
+        } catch (e) { /* CORS 等: スキップ */ }
+      };
+      document.querySelectorAll('#content img').forEach(function (img) {
+        if (img.complete && img.naturalWidth) checkAlpha(img);
+        else img.addEventListener('load', function () { checkAlpha(img); });
+      });
+    });
+  </script>
+
+  </body>
+</html>
