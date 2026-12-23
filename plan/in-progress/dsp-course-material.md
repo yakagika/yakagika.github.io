@@ -5,7 +5,7 @@ created: 2026-09-04
 updated: 2026-10-26
 priority: high
 next_actor: user
-next_action: "本人が総合実習の採点基準の別資料の形を決める (dsp-capstone-exercises.md の節「採点基準の扱い」). ユーザは open: true の各章を通読して修正点を指示する"
+next_action: "本人が総合実習の採点基準の PDF を確かめて配布する (dsp-capstone-exercises.md). ユーザは open: true の各章を通読して修正点を指示する"
 ---
 
 # データサイエンス実践 (dsp) 講義資料の新設

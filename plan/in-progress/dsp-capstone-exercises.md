@@ -2,10 +2,10 @@
 plan_id: dsp-capstone-exercises
 status: in-progress
 created: 2026-10-05
-updated: 2026-12-22
+updated: 2026-12-23
 priority: high
 next_actor: user
-next_action: "本人が, 学生に配る採点基準の別資料の形 (配る方法, 載せる範囲) を決める (教員用の下書きは _scratch/dsp12-trial/grading.md)"
+next_action: "本人が, 学生に配る採点基準の PDF (_scratch/dsp12-trial/handout/criteria.pdf) を確かめて配布する"
 ---
 
 # 総合実習の演習案 (Ch12 の 3 題材)
@@ -352,3 +352,4 @@ CPU のみの実測は未実施. Ch9 の表 (本文の設定で CPU のみ 68 �
 - 2026-10-28: 章番号を繰り下げた (新 Ch10 = Transformer の学習 (旧 Ch16), 画像認識 Ch10→Ch11, 総合実習 Ch11→Ch12, 一般化線形モデル Ch12→Ch13, 質問紙調査 Ch13→Ch14, 欠損値補定 Ch14→Ch15, 因果推論 Ch15→Ch16). 計画 dsp-transformer-training-chapter. 本文の章番号, ファイル名, 演習のラベルは新番号に書き換えた.
 - 2026-12-22: AI フル利用の試走を 3 題材で行い, 結果, 採点の材料, 採点基準の案を書いた. 題材 3 の注意と BERT の読み込みを直した.
 - 2026-12-22: 採点基準をブログに載せず別資料にすると決まった. 要綱の該当の文と, この文書の採点に関する記述を外した.
+- 2026-12-23: 採点基準の別資料は, 配点と段階ごとの基準を PDF で配る形に決まった (本人). 質疑の候補は載せない. 1 ページの PDF を git 管理外に作った. 本人の確認待ち.
