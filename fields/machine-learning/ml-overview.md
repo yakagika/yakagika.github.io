@@ -125,11 +125,13 @@ LLM では, [生成時の温度](block:nlp-generation#pretraining-and-generation
 
 決定木では, 予測に使われた分岐の条件がそのまま根拠になります ([決定木分析](block:ml-classification#決定木分析)). LLM は理由を文章で答えられますが, その文章が, 実際に答えを導いた計算を表しているとは限りません.
 
-## 出力の形を限った新しいモデル: TypeSafe の Jev {#出力の形を限った新しいモデル-typesafe-の-jev}
+## 判断だけを返すモデル: Perplexity の pplx-decider {#decision-models}
 
-LLM とは別に, 文章を生成せず, 決まった形の判断だけを返すモデルも出てきました. TypeSafe 社の **Jev** は, 同社が **System One モデル**と呼ぶ種類の最初のモデルです. 公式の文書 ([System One](https://docs.typesafe.ai/concepts/system-one)) によると, Jev は LLM と同じく自然言語の入力を理解しますが, 文章は書かず, 利用者が決めた選択肢のどれか (たとえば問い合わせの担当を billing, technical, account から選ぶ) と, その確率を返します. クラスとその確率を返す形は, [分類器](block:ml-classification#分類の評価)と同じです. 値の型が決まっているので, プログラムがその値で分岐でき, 文書は, Jev の答えをコードによる決定的な検査と組み合わせる使い方を挙げています. 同じ文書は, 確率が多数の予測をまとめて見たときの不確かさを反映するよう調整されているが, 個々の答えが正しいことの保証ではないとも述べています.
+LLM は文章で答えるので, 分類の結果だけが欲しいときも, 返ってきた文章から答えを取り出す処理が要ります. これに対し, 文章を書かずに, 決まった形の判断だけを返すモデルも公開されており, **決定モデル** (decision model) と呼ばれます. Perplexity 社の **pplx-decider** はその 1 つです. 公式の文書 ([Decisions](https://docs.perplexity.ai/docs/decisions/decisions)) によると, pplx-decider は LLM と同じように文章や画像を読み取りますが, 返信やコードは書かず, 判断の理由も説明しません. 分類の質問に対して返すのは, 利用者が決めた選択肢のそれぞれに付けた確率です. たとえば問い合わせの文章を渡し, 担当の選択肢として請求, 配送, その他を指定すると, 3 つの担当の確率と, 確率が最大の担当が返ります. 値の形が決まっているので, プログラムはその値で処理を分けられます.
 
-同社は, 繰り返しの評価で安定した答えを返すことと, 速さ, 低い費用を設計の目標に掲げています ([How to build with TypeSafe](https://docs.typesafe.ai/concepts/how-to-build-with-system-one)). 文書に書かれているのは安定を目指す設計であって, 同じ確率値が毎回返るという保証ではありません. 2026 年に公開された新しい製品なので, 仕様や性能は今後変わりえます.
+クラスとその確率を返す形は, [分類器](block:ml-classification#分類の評価)と同じです. 違いは学習の仕方にあります. 分類器は課題ごとに正解付きのデータで学習しますが, pplx-decider は LLM (Qwen3.8-27B) に多くの種類の分類の課題を追加で学習させたモデルで, 利用者は選択肢を言葉で書けば, 新しく学習させずに使えます ([Perplexity Decider](https://www.perplexity.ai/hub/blog/perplexity-decider), 2026 年 11 月 12 日). ただし同じ記事は, 確率がいくつ以上なら採用するかという[しきい値](block:reg-logit#しきい値による分類)は課題によって変わるので, 正解の付いた少数のデータで調整するよう勧めています.
+
+決定モデルでも, [決定性](#決定性-同じ入力に同じ出力を返す性質)が完全に保証されるわけではありません. 公式の文書は, 同じ依頼にはたいてい同じ数値が返るものの, 小数第 2 位で違うことがあるので, しきい値には余裕を持たせるよう述べています. 計算の費用も, 決定木ほど小さくはなりません. モデルは Apache 2.0 ライセンスで公開されていて自分の計算機でも動かせますが, 配布元の説明によると, パラメータが約 270 億個の [pplx-decider-v1.3](https://huggingface.co/perplexity-ai/pplx-decider-v1.3) は約 49 GiB, 約 40 億個の小型版 [pplx-decider-flash-v1.3](https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3) でも約 8.5 GiB の重みを GPU のメモリに読み込みます. ここに書いた仕様は 2026 年 12 月時点のもので, 今後変わりえます.
 
 
 # []{#機械学習}機械学習 {#machine-learning}
