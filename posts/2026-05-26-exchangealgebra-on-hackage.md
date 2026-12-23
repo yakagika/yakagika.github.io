@@ -13,6 +13,10 @@ date: 2026-05-26
 tableOfContents: true
 ---
 
+::: note
+**追記 (2026-12-23).** この記事は 0.4.0.0 の時点の内容です. その後の版で, モジュールの構成, シミュレーションと描画の機能, 依存の設定が変わりました. 現在の版の使い方は[exchangealgebra 0.8.0.0 と exchangealgebra-simulation 0.1.0.0 を公開しました](2026-12-23-exchangealgebra-0-8-0-0.html)を見てください.
+:::
+
 # はじめに
 
 自作の Haskell ライブラリ [`exchangealgebra`](https://hackage.haskell.org/package/exchangealgebra) を Hackage に登録しました. この投稿はその告知のみで, チュートリアル的な使い方は関連論文を正式公表してから別記事として書く予定です.

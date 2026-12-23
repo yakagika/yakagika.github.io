@@ -11,6 +11,10 @@ date: 2026-11-24
 tableOfContents: false
 ---
 
+::: note
+**追記 (2026-12-23).** manual は 0.8.0.0 の内容に更新しました. この版の変更点は[exchangealgebra 0.8.0.0 と exchangealgebra-simulation 0.1.0.0 を公開しました](2026-12-23-exchangealgebra-0-8-0-0.html)に書きました.
+:::
+
 Haskell ライブラリ [`exchangealgebra`](https://hackage.haskell.org/package/exchangealgebra) の利用者向けの manual を公開しました.
 
 - URL: <https://yakagika.github.io/ExchangeAlgebra/>

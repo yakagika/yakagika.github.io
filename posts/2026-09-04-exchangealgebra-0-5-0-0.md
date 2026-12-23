@@ -15,6 +15,10 @@ tableOfContents: true
 open: true
 ---
 
+::: note
+**追記 (2026-12-23).** この記事は 0.5.0.0 の時点の内容です. 0.8.0.0 では `ExchangeAlgebra.Simulate` 系のモジュールと `visualize` フラグが無くなり, シミュレーションの機能は別の package に移りました. 現在の版への移行は[exchangealgebra 0.8.0.0 と exchangealgebra-simulation 0.1.0.0 を公開しました](2026-12-23-exchangealgebra-0-8-0-0.html)を見てください.
+:::
+
 # はじめに
 
 Haskell ライブラリ [`exchangealgebra`](https://hackage.haskell.org/package/exchangealgebra) の 0.5.0.0 を 2026-09-04 に Hackage へ公開しました. [前回の記事](2026-05-26-exchangealgebra-on-hackage.html)で告知した 0.4.0.0 (2026-05-18) から約 3 か月ぶりの major 版で, その間に minor の 0.4.1.0 と patch の 0.4.1.1, 0.4.1.2 を出しています. 破壊的変更は 1 つの major に集約する方針を採っているので, 0.5.0.0 には 3 か月分の API 変更がまとめて入っています. 本記事はライブラリ API の差分を 0.4 系の利用者向けに整理します (同梱 examples の監査評価ツール群の変更は扱いません). 代数構造そのもののチュートリアルは前回の予告どおり関連論文の正式公表後に別記事とします.
