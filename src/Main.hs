@@ -16,14 +16,16 @@ import           System.Directory (listDirectory)
 import           System.Exit     (ExitCode)
 import           System.FilePath (replaceExtension, takeBaseName, takeDirectory, takeExtension,
                                   takeFileName, (</>))
+import qualified Data.ByteString as B
 import qualified Data.Text as T
+import qualified Data.Text.Encoding as TE
 import qualified System.Process  as Process
 import qualified Text.Pandoc     as Pandoc
 import           Text.Pandoc.Shared (stringify)
-import           Text.Pandoc.Walk (walk)
+import           Text.Pandoc.Walk (query, walk)
 import qualified Data.Set as S
 import Control.Monad (foldM, mplus)
-import Data.Char (isDigit, toLower)
+import Data.Char (isAsciiUpper, isDigit, toLower)
 import Data.List (elemIndex, find, isPrefixOf, sort, sortBy, sortOn)
 import Data.Maybe (fromMaybe, isJust)
 import Data.Ord (Down(..))
@@ -164,7 +166,8 @@ citeDocument name doc = do
   csl <- load (fromFilePath "bib/apa.csl")
   bib <- load (fromFilePath ("bib/" ++ name ++ ".bib"))
   processed <- processPandocBiblio csl bib (fmap addCitationMeta doc)
-  pure $ fmap (japaneseTitles . japaneseNames) processed
+  let katakana = katakanaNames (unBiblio (itemBody bib))
+  pure $ fmap (japaneseTitles . japaneseNames . givenNameFirst katakana) processed
   where
     -- 本文中の引用から文献表の項目へリンクする.
     addCitationMeta (Pandoc.Pandoc (Pandoc.Meta meta) blocks) =
@@ -204,6 +207,40 @@ japaneseNames = walk refsBlock
       , Just (_, c) <- T.unsnoc name
       , isCJK c = Pandoc.Str (name <> ",")
     strInline inline = inline
+
+-- | 書誌の片仮名の人名について, citeproc の出力 (姓名を区切りなしで連結した文字列) と,
+-- 表示する形 (「名・姓」) の対を返す. citeproc は非ラテン文字の名を「姓名」の順に
+-- 区切りなしで出すので, 「サルツブルグ, デイヴィッド」が「サルツブルグデイヴィッド」になる.
+-- 出力だけからは姓と名の境目が分からないため, 書誌から求める.
+katakanaNames :: B.ByteString -> [(T.Text, T.Text)]
+katakanaNames bytes =
+  case Pandoc.runPure (Pandoc.readBibLaTeX Pandoc.def source) of
+    Left err                       -> error ("katakanaNames: " ++ show err)
+    Right (Pandoc.Pandoc meta _)   ->
+      S.toList . S.fromList $ query names (Pandoc.unMeta meta)
+  where
+    source = TE.decodeUtf8 bytes
+    names (Pandoc.MetaMap fields)
+      | Just family <- plain <$> M.lookup "family" fields
+      , Just given  <- plain <$> M.lookup "given" fields
+      , all isKatakanaName [family, given] = [(family <> given, given <> "・" <> family)]
+    names _ = []
+    plain (Pandoc.MetaString s) = s
+    plain value                 = stringify value
+    isKatakanaName name = not (T.null name) && T.any isKatakana name && T.all allowed name
+    -- 「トーマス・S」のように, 頭文字のラテン文字が混じる名も片仮名の名として扱う.
+    allowed c  = isKatakana c || isAsciiUpper c || c `elem` (". " :: String)
+    isKatakana c = c >= '\x30A0' && c <= '\x30FF'
+
+-- | 文献表 (@#refs@) の片仮名の人名を「名・姓」に並べ直す. 本文中の引用は姓だけなので変えない.
+givenNameFirst :: [(T.Text, T.Text)] -> Pandoc.Pandoc -> Pandoc.Pandoc
+givenNameFirst names = walk refsBlock
+  where
+    refsBlock (Pandoc.Div attr@(ident, _, _) blocks)
+      | ident == "refs" = Pandoc.Div attr (walk strInline blocks)
+    refsBlock block = block
+    strInline (Pandoc.Str s) = Pandoc.Str (foldr (uncurry T.replace) s names)
+    strInline inline         = inline
 
 isCJK :: Char -> Bool
 isCJK c = let n = fromEnum c
