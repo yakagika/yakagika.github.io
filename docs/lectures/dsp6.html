@@ -85,7 +85,7 @@
     <meta property="og:image:alt" content="yakagika" />
     <meta name="twitter:card" content="summary" />
     <!-- 構造化データ (JSON-LD). 中身は src/StructuredData.hs が作る. noindex のページには出さない. -->
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","author":{"@id":"https://yakagika.github.io/#person"},"dateModified":"2026-12-03","datePublished":"2026-09-04","image":"https://yakagika.github.io/images/ogp-square.png","inLanguage":"ja","keywords":["dsp","datascience","statistics","python"],"name":"データサイエンス実践 Ch6 機械学習の枠組みと決定木","url":"https://yakagika.github.io/lectures/dsp6.html"}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","author":{"@id":"https://yakagika.github.io/#person"},"dateModified":"2026-12-23","datePublished":"2026-09-04","image":"https://yakagika.github.io/images/ogp-square.png","inLanguage":"ja","keywords":["dsp","datascience","statistics","python"],"name":"データサイエンス実践 Ch6 機械学習の枠組みと決定木","url":"https://yakagika.github.io/lectures/dsp6.html"}</script>
     
       <meta property="og:description" content="この章の内容は, 講義のページ「第 6 回 機械学習の枠組みと決定木」に移しました. 授業では新しい講義のページを使ってください. このページは一定の期間の後に削除します." />
     
@@ -146,7 +146,7 @@
     
     <div class="article-meta">
         <span class="meta-item">公開: 2026-09-04</span>
-        <span class="meta-item">更新: 2026-12-03</span>
+        <span class="meta-item">更新: 2026-12-23</span>
     </div>
     <div class="tag-chips"><a href="../tags/dsp.html">dsp</a><a href="../tags/datascience.html">datascience</a><a href="../tags/statistics.html">statistics</a><a href="../tags/python.html">python</a></div>
 </header>
@@ -339,9 +339,10 @@
 <p>LLM では, <a href="dsp9.html#pretraining-and-generation">第9章</a>で扱った温度を下げて確率が最大のトークンを毎回選ぶ設定にしても, 同じ出力が返るとは限りません. Horace He らの記事 (<a href="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/">Defeating Nondeterminism in LLM Inference</a>, Thinking Machines Lab, 2025 年 9 月 10 日) は, オープンな LLM の 1 つ (Qwen3-235B-A22B-Instruct-2507) に同じ質問を温度 0 で 1000 回尋ねたところ, 1000 トークンの回答が 80 通りに分かれ, 最も多い回答でも 78 回だったと報告しています. 原因として記事が挙げるのは, サーバの負荷によって, 一緒に処理される要求の数 (バッチの大きさ) が変わることです. 計算の実装がバッチの大きさに応じて足し算の順序を変えると, 浮動小数点の丸めのために結果がわずかに違ってきます. その差で確率の近いトークンの順位が入れ替わると, 以降の文が変わります. 利用者は他の利用者の要求の数を制御できないので, 利用者から見ると出力が決まらないことになります. 同じ記事は, 計算をバッチの大きさに依存しない実装に替えると 1000 回とも同じ回答になったと報告していますが, その分処理に時間がかかります.</p>
 <h3 id="予測の根拠を読めること">予測の根拠を読めること</h3>
 <p>決定木では, 予測に使われた分岐の条件がそのまま根拠になります (<a href="#決定木分析">決定木分析</a>). LLM は理由を文章で答えられますが, その文章が, 実際に答えを導いた計算を表しているとは限りません.</p>
-<h3 id="出力の形を限った新しいモデル-typesafe-の-jev">出力の形を限った新しいモデル: TypeSafe の Jev</h3>
-<p>LLM とは別に, 文章を生成せず, 決まった形の判断だけを返すモデルも出てきました. TypeSafe 社の <strong>Jev</strong> は, 同社が <strong>System One モデル</strong>と呼ぶ種類の最初のモデルです. 公式の文書 (<a href="https://docs.typesafe.ai/concepts/system-one">System One</a>) によると, Jev は LLM と同じく自然言語の入力を理解しますが, 文章は書かず, 利用者が決めた選択肢のどれか (たとえば問い合わせの担当を billing, technical, account から選ぶ) と, その確率を返します. クラスとその確率を返す形は, 本章の分類器と同じです. 値の型が決まっているので, プログラムがその値で分岐でき, 文書は, Jev の答えをコードによる決定的な検査と組み合わせる使い方を挙げています. 同じ文書は, 確率が多数の予測をまとめて見たときの不確かさを反映するよう調整されているが, 個々の答えが正しいことの保証ではないとも述べています.</p>
-<p>同社は, 繰り返しの評価で安定した答えを返すことと, 速さ, 低い費用を設計の目標に掲げています (<a href="https://docs.typesafe.ai/concepts/how-to-build-with-system-one">How to build with TypeSafe</a>). 文書に書かれているのは安定を目指す設計であって, 同じ確率値が毎回返るという保証ではありません. 2026 年に公開された新しい製品なので, 仕様や性能は今後変わりえます.</p>
+<h3 id="判断だけを返すモデル-perplexity-の-pplx-decider">判断だけを返すモデル: Perplexity の pplx-decider</h3>
+<p>LLM は文章で答えるので, 分類の結果だけが欲しいときも, 返ってきた文章から答えを取り出す処理が要ります. これに対し, 文章を書かずに, 決まった形の判断だけを返すモデルも公開されており, <strong>決定モデル</strong> (decision model) と呼ばれます. Perplexity 社の <strong>pplx-decider</strong> はその 1 つです. 公式の文書 (<a href="https://docs.perplexity.ai/docs/decisions/decisions">Decisions</a>) によると, pplx-decider は LLM と同じように文章や画像を読み取りますが, 返信やコードは書かず, 判断の理由も説明しません. 分類の質問に対して返すのは, 利用者が決めた選択肢のそれぞれに付けた確率です. たとえば問い合わせの文章を渡し, 担当の選択肢として請求, 配送, その他を指定すると, 3 つの担当の確率と, 確率が最大の担当が返ります. 値の形が決まっているので, プログラムはその値で処理を分けられます.</p>
+<p>クラスとその確率を返す形は, 本章の分類器と同じです. 違いは学習の仕方にあります. 分類器は課題ごとに正解付きのデータで学習しますが, pplx-decider は LLM (Qwen3.8-27B) に多くの種類の分類の課題を追加で学習させたモデルで, 利用者は選択肢を言葉で書けば, 新しく学習させずに使えます (<a href="https://www.perplexity.ai/hub/blog/perplexity-decider">Perplexity Decider</a>, 2026 年 11 月 12 日). ただし同じ記事は, 確率がいくつ以上なら採用するかというしきい値は課題によって変わるので, 正解の付いた少数のデータで調整するよう勧めています.</p>
+<p>決定モデルでも, 決定性が完全に保証されるわけではありません. 公式の文書は, 同じ依頼にはたいてい同じ数値が返るものの, 小数第 2 位で違うことがあるので, しきい値には余裕を持たせるよう述べています. 計算の費用も, 決定木ほど小さくはなりません. モデルは Apache 2.0 ライセンスで公開されていて自分の計算機でも動かせますが, 配布元の説明によると, パラメータが約 270 億個の <a href="https://huggingface.co/perplexity-ai/pplx-decider-v1.3">pplx-decider-v1.3</a> は約 49 GiB, 約 40 億個の小型版 <a href="https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3">pplx-decider-flash-v1.3</a> でも約 8.5 GiB の重みを GPU のメモリに読み込みます. ここに書いた仕様は 2026 年 12 月時点のもので, 今後変わりえます.</p>
 <h2 id="機械学習">機械学習</h2>
 <p>これまで, 回帰などの手法によって, データを用いた<strong>予測</strong>や<strong>判別</strong>を行ってきました. 本章で学ぶ<strong>機械学習</strong>も予測や判別を行うための手法です.</p>
 <p>例として, 以下の犬と猫の画像について考えてみましょう.</p>
