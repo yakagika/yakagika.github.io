@@ -30,6 +30,13 @@ next_action: "2026-12-25 に YouTube チャンネルの申請の結果を確認�
 6. これから: 任意の範囲と年の表の使い道, 統計調査や電子インボイスで使う経路.
 7. 解説動画: 2 本の埋め込み, 違い, クレジット.
 
+## 再開の手順
+
+- 下書きは branch `codex/io-preprint-post` (9430df9b) の `posts/2026-12-23-io-tables-from-transactions.md`. 作業用の clone は `~/.isolated-checkouts/ea-codex-blog-io-preprint-post` (公開後に `codex-task cleanup blog-io-preprint-post success` で消す).
+- `<!-- VIDEO_SERIOUS -->` に 1 人の語り, `<!-- VIDEO_DUO -->` に掛け合いの YouTube の埋め込みを入れる. `css/base.css` が `iframe` を `height: auto` にしているので, 縦横比 (`aspect-ratio: 16 / 9`) を指定する.
+- branch を main に取り込み, `date` を公開日に合わせるか確かめ, プレビューを本人に見せてから `bash publish.sh` で公開する (実行権限が無いので `bash` で呼ぶ).
+- 公開したら, tdbiot からの handoff 2 件の receipt を done にする.
+
 ## 守ること
 
 - 事実は公開済みの preprint と動画の台本だけから取る. 先方の未公開分を含みうる原稿は引用しない. 限界を落とさない. 立ち絵の画像を単体で載せない.
