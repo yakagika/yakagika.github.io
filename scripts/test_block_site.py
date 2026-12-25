@@ -743,7 +743,7 @@ def check_invalid(
         root = Path(directory)
         shutil.copytree(REPO / "fixtures", root / "fixtures")
         shutil.copytree(REPO / "bib", root / "bib")
-        for name in ("css", "templates"):
+        for name in ("css", "js", "templates"):
             (root / name).symlink_to(REPO / name, target_is_directory=True)
         path = root / "fixtures" / source
         text = path.read_text(encoding="utf-8")
@@ -862,6 +862,7 @@ def check_invalid_inputs(executable: Path) -> None:
             root = Path(directory)
             shutil.copytree(REPO / "fixtures", root / "fixtures")
             (root / "css").symlink_to(REPO / "css", target_is_directory=True)
+            (root / "js").symlink_to(REPO / "js", target_is_directory=True)
             bad_material = root / "fixtures" / PRACTICE / f"{key}.md"
             bad_material.write_text("---\ntitle: 確認\n---\n", encoding="utf-8")
             expect_failed_build(executable, root, diagnostic)
@@ -892,6 +893,7 @@ def check_invalid_inputs(executable: Path) -> None:
     with tempfile.TemporaryDirectory(prefix="block-site-legacy-collision-") as directory:
         root = Path(directory)
         (root / "css").symlink_to(REPO / "css", target_is_directory=True)
+        (root / "js").symlink_to(REPO / "js", target_is_directory=True)
         lectures = ("lectures/one/sample-duplicate.md", "lectures/two/sample-duplicate.md")
         for source in lectures:
             path = root / source
@@ -923,7 +925,7 @@ def check_closed_lesson_duplicate_ids(executable: Path) -> None:
             fixtures = root / "fixtures"
             shutil.copytree(REPO / "fixtures/fields", fixtures / "fields")
             shutil.copytree(REPO / "fixtures" / DRAFT, fixtures / DRAFT)
-            for name in ("bib", "css", "templates"):
+            for name in ("bib", "css", "js", "templates"):
                 (root / name).symlink_to(REPO / name, target_is_directory=True)
             draft = (REPO / "fixtures" / f"{DRAFT}.yaml").read_text(encoding="utf-8")
             draft = draft.replace("      - block: sample-prediction",
@@ -945,7 +947,7 @@ def main() -> int:
         root = Path(directory)
         # Match the full build without writing generated pages into the checkout.
         for name in ("bib", "courses", "css", "favicon.ico", "fields", "files",
-                     "google444b04943c3fafb4.html", "images", "lectures", "pages", "posts",
+                     "google444b04943c3fafb4.html", "images", "js", "lectures", "pages", "posts",
                      "slds_code", "slds_data", "slds_papers", "templates"):
             source = REPO / name
             if source.exists():

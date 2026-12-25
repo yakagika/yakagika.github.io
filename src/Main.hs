@@ -24,10 +24,10 @@ import qualified Text.Pandoc     as Pandoc
 import           Text.Pandoc.Shared (stringify)
 import           Text.Pandoc.Walk (query, walk)
 import qualified Data.Set as S
-import Control.Monad (foldM, mplus)
+import Control.Monad (foldM, forM, mplus)
 import Data.Char (isAsciiUpper, isDigit, toLower)
 import Data.List (elemIndex, find, isPrefixOf, sort, sortBy, sortOn)
-import Data.Maybe (fromMaybe, isJust)
+import Data.Maybe (catMaybes, fromMaybe, isJust)
 import Data.Ord (Down(..))
 import Text.Read (readMaybe)
 import           Data.Time.Clock (UTCTime)
@@ -36,6 +36,7 @@ import           Hakyll
 import qualified Data.Map as M
 import           StructuredData (jsonLdScript, siteRootUrl)
 import           LeadParagraph (leadParagraph)
+import           SearchIndex (encodeSearchIndex, searchPage)
 import           CommitDates (CommitDates, readCommitDates, modifiedDate)
 import Text.Pandoc.Highlighting
 import Skylighting.Types (Style(..), TokenStyle(..), TokenType(..), defStyle, toColor)
@@ -263,9 +264,11 @@ readCssVersion = do
 main :: IO ()
 main = do
   cssVersion <- readCssVersion
+  -- css と同じく, 内容を変えたときだけ URL が変わるようにする.
+  searchVersion <- take 10 . show <$> getFileHash "js/search.js"
   dates <- readCommitDates
   let siteRoot = siteRootUrl
-      versionCtx = constField "cssVersion" cssVersion <> metaDescriptionField <> autoDescriptionField <> metaTitleField <> pageUrlField siteRoot <> jsonLdField dates
+      versionCtx = constField "cssVersion" cssVersion <> constField "searchVersion" searchVersion <> metaDescriptionField <> autoDescriptionField <> metaTitleField <> pageUrlField siteRoot <> jsonLdField dates
   fixtures <- (== Just "1") <$> lookupEnv "BLOG_FIXTURES"
   let siteConfig = config fixtures
   hakyllWith siteConfig $ checkedRoutes siteConfig $ \pathKey -> do
@@ -280,6 +283,10 @@ main = do
             "images/**.mp4" .||.
             "favicon.ico" .||. "files/**" .||. "slds_papers/**.pdf" .||.
             "slds_data/**" .||. "slds_code/**") $ do
+        route   idRoute
+        compile copyFileCompiler
+
+    match "js/*.js" $ do
         route   idRoute
         compile copyFileCompiler
 
@@ -561,6 +568,18 @@ main = do
                 >>= loadAndApplyTemplate "templates/sitemap.xml" sitemapCtx
                 >>= relativizeUrls
 
+
+    -- サイト内検索の索引. sitemap に載せるページのうち本文を持つものを, 出来上がった HTML から作る.
+    create ["search-index.json"] $ do
+        route idRoute
+        compile $ do
+            posts <- filterOpen =<< recentFirst =<< (loadAll "posts/*" :: Compiler [Item String])
+            lectures <- filterOpen =<< (loadAll "lectures/**" :: Compiler [Item String])
+            newPages <- sitemapItems siteConfig pathKey outputs
+            pages <- forM (posts ++ newPages ++ sortOn (chapterOrder . itemIdentifier) lectures) $ \page -> do
+                url <- maybe "" toUrl <$> getRoute (itemIdentifier page)
+                pure $! searchPage siteRoot url (itemBody page)
+            makeItem (encodeSearchIndex (catMaybes pages))
 
     -- llms.txt: LLM に向けたサイトの案内 (https://llmstxt.org の形式).
     -- 記事は posts から, 講義の並びと分野は BlockSite の llms-blocks から, 講義資料の章は
